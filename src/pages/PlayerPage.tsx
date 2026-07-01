@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { usePlayerStore } from "@/stores/playerStore";
 import { useSubtitleStore } from "@/stores/subtitleStore";
 import { useSubtitleSync } from "@/hooks/useSubtitleSync";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { SubtitlePanel } from "@/components/SubtitlePanel";
 import { invoke } from "@/lib/invoke";
 import type { ISubtitleItem } from "@/types/media";
@@ -28,32 +29,44 @@ export function PlayerPage() {
   } = usePlayerStore();
 
   const { setSubtitles, clearSubtitles } = useSubtitleStore();
+  const loopActive = useSubtitleStore((s) => s.loopActive);
+  const loopCueIndex = useSubtitleStore((s) => s.loopCueIndex);
+  const items = useSubtitleStore((s) => s.items);
 
-  // Keep subtitle display in sync with playback position
   useSubtitleSync(currentTimeMs);
+  useKeyboardShortcuts(videoRef);
 
-  // Redirect if no video selected
+  // ── Loop: seek back to start of looped cue when it ends ──
+  useEffect(() => {
+    if (!loopActive || loopCueIndex < 0 || !items[loopCueIndex]) return;
+    const cue = items[loopCueIndex];
+    if (currentTimeMs > cue.end_ms + 80 && videoRef.current) {
+      videoRef.current.currentTime = cue.start_ms / 1000;
+    }
+  }, [currentTimeMs, loopActive, loopCueIndex, items]);
+
+  // ── Guard: redirect if no video selected ──
   useEffect(() => {
     if (!currentVideo || currentVideo.id !== decodeURIComponent(videoId ?? "")) {
       navigate("/");
     }
   }, [currentVideo, videoId, navigate]);
 
-  // Restore subtitle state from DB on mount
+  // ── Restore subtitle from DB on mount ──
   useEffect(() => {
     if (!currentVideo) return;
     invoke<string | null>("get_subtitle_for_video", { videoId: currentVideo.id })
       .then(async (subtitleId) => {
         if (!subtitleId) return;
-        const items = await invoke<ISubtitleItem[]>("get_subtitle_items", { subtitleId });
-        setSubtitles(subtitleId, items);
+        const cues = await invoke<ISubtitleItem[]>("get_subtitle_items", { subtitleId });
+        setSubtitles(subtitleId, cues);
       })
       .catch(console.error);
 
     return () => clearSubtitles();
   }, [currentVideo, setSubtitles, clearSubtitles]);
 
-  // Load SRT via Tauri drag-drop
+  // ── SRT drag-drop onto player ──
   useEffect(() => {
     if (!currentVideo) return;
     let unlisten: (() => void) | undefined;
@@ -71,8 +84,8 @@ export function PlayerPage() {
             srtPath,
             language: "en",
           });
-          const items = await invoke<ISubtitleItem[]>("get_subtitle_items", { subtitleId });
-          setSubtitles(subtitleId, items);
+          const cues = await invoke<ISubtitleItem[]>("get_subtitle_items", { subtitleId });
+          setSubtitles(subtitleId, cues);
         } catch (err) {
           console.error("Failed to load subtitles:", err);
         }
@@ -82,7 +95,7 @@ export function PlayerPage() {
     return () => unlisten?.();
   }, [currentVideo, setSubtitles]);
 
-  // Restore playback position
+  // ── Restore playback position ──
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !currentVideo) return;
@@ -114,6 +127,7 @@ export function PlayerPage() {
     }
   }, []);
 
+  // ── Save position on unmount ──
   useEffect(() => {
     return () => {
       stopSaveTimer();
@@ -151,14 +165,17 @@ export function PlayerPage() {
         >
           ← 返回
         </button>
-        <span className="text-sm truncate" style={{ color: "var(--text-secondary)" }}>
+        <span className="text-sm truncate flex-1" style={{ color: "var(--text-secondary)" }}>
           {currentVideo.file_name}
+        </span>
+        {/* Keyboard shortcut hint */}
+        <span className="text-xs flex-shrink-0" style={{ color: "var(--text-tertiary)" }}>
+          空格 暂停 · ←/→ 上下句 · ↓ 重复 · R 循环 · E/C/B 字幕 · T 主题
         </span>
       </div>
 
-      {/* Main: video + subtitle panel side by side */}
+      {/* Main: video + subtitle panel */}
       <div className="flex flex-1 min-h-0">
-        {/* Video */}
         <div className="flex-1 flex items-center justify-center" style={{ background: "#000" }}>
           <video
             ref={videoRef}
