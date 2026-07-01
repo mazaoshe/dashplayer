@@ -1,12 +1,17 @@
 import { useRef, useEffect } from "react";
 import { useSubtitleStore } from "@/stores/subtitleStore";
+import type { ISubtitleItem } from "@/types/media";
 
 // Only render items within this many slots of the active cue.
 // Keeps DOM small regardless of total subtitle count.
 const HALF_WIN = 40;
 const ITEM_H_EST = 40; // px, estimated height per item for spacers
 
-export function SubtitlePanel() {
+interface Props {
+  onCueClick?: (item: ISubtitleItem) => void;
+}
+
+export function SubtitlePanel({ onCueClick }: Props) {
   const items = useSubtitleStore((s) => s.items);
   const activeIndex = useSubtitleStore((s) => s.activeIndex);
   const displayMode = useSubtitleStore((s) => s.displayMode);
@@ -77,7 +82,9 @@ export function SubtitlePanel() {
               key={item.id}
               ref={isActive ? activeRef : undefined}
               className="px-4 py-1 text-sm leading-relaxed transition-colors duration-100"
+              onClick={() => onCueClick?.(item)}
               style={{
+                cursor: onCueClick ? "pointer" : "default",
                 color: isActive ? "var(--text-primary)" : "var(--text-tertiary)",
                 background: isLooped
                   ? "rgba(94,106,210,0.12)"

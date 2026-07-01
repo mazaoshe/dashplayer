@@ -243,7 +243,14 @@ export function PlayerPage() {
             字幕
           </div>
           <div className="flex-1 min-h-0">
-            <SubtitlePanel />
+            <SubtitlePanel
+            onCueClick={(item) => {
+              if (videoRef.current) {
+                videoRef.current.currentTime = item.start_ms / 1000;
+                videoRef.current.play();
+              }
+            }}
+          />
           </div>
         </div>
       </div>
