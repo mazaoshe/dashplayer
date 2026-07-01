@@ -1,7 +1,9 @@
 use tauri::Manager;
 
+mod commands;
 mod db;
 mod error;
+mod media;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -19,7 +21,12 @@ pub fn run() {
             app.manage(pool);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![])
+        .invoke_handler(tauri::generate_handler![
+            commands::import_file,
+            commands::import_directory,
+            commands::get_all_videos,
+            commands::update_position,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
