@@ -27,6 +27,22 @@
   background-color: var(--bg-primary);
 }
 
+/* ── Light theme ── */
+:root[data-theme="light"] {
+  --bg-primary:    #f5f5f5;
+  --bg-panel:      #ffffff;
+  --bg-surface:    #ebebeb;
+  --accent:        #5e6ad2;
+  --accent-hover:  #4a55c0;
+  --text-primary:  #111111;
+  --text-secondary:#555555;
+  --text-tertiary: #888888;
+  --border:        rgba(0,0,0,0.08);
+  --success:       #10b981;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
 /* ── Reset ── */
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
