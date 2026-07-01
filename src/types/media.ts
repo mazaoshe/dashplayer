@@ -1,3 +1,11 @@
+export interface IDictEntry {
+  word: string;
+  phonetic: string;
+  translation: string; // newline-separated, each line: "pos. 释义"
+  collins: number;     // 0-5
+  exchange: string;    // "d:past,i:ing,3:third,..."
+}
+
 export interface ISubtitleItem {
   id: number;
   subtitle_id: string;

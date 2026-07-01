@@ -7,8 +7,9 @@ import { useSubtitleStore } from "@/stores/subtitleStore";
 import { useSubtitleSync } from "@/hooks/useSubtitleSync";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { SubtitlePanel } from "@/components/SubtitlePanel";
+import { DictPopup } from "@/components/DictPopup";
 import { invoke } from "@/lib/invoke";
-import type { ISubtitleItem, IVideo } from "@/types/media";
+import type { IDictEntry, ISubtitleItem, IVideo } from "@/types/media";
 
 const NON_NATIVE_EXTS = [".mkv", ".avi", ".flv", ".webm", ".wmv", ".ts", ".m2ts"];
 
@@ -22,6 +23,24 @@ export function PlayerPage() {
 
   const [reprocessing, setReprocessing] = useState(false);
   const retryingRef = useRef(false);
+  const [dictPopup, setDictPopup] = useState<{
+    entry: IDictEntry;
+    anchor: { x: number; y: number };
+  } | null>(null);
+
+  const handleWordClick = useCallback(async (word: string, anchor: { x: number; y: number }) => {
+    console.log("[dict] lookup:", word);
+    try {
+      const entry = await invoke<IDictEntry | null>("lookup_word", { word });
+      console.log("[dict] result:", entry);
+      setDictPopup({
+        entry: entry ?? { word, phonetic: "", translation: "", collins: 0, exchange: "" },
+        anchor,
+      });
+    } catch (err) {
+      console.error("[dict] invoke error:", err);
+    }
+  }, []);
 
   const {
     currentVideo,
@@ -170,6 +189,8 @@ export function PlayerPage() {
 
   if (!currentVideo) return null;
 
+  // Dict popup rendered at root level so it can float above everything
+
   // Use remuxed MP4 for formats WKWebView can't play natively (e.g. MKV)
   const playbackPath = currentVideo.transcoded_path ?? currentVideo.file_path;
   const videoSrc = convertFileSrc(playbackPath);
@@ -179,6 +200,13 @@ export function PlayerPage() {
       className="flex flex-col h-screen"
       style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}
     >
+      {dictPopup && (
+        <DictPopup
+          entry={dictPopup.entry}
+          anchor={dictPopup.anchor}
+          onClose={() => setDictPopup(null)}
+        />
+      )}
       {/* Top bar */}
       <div
         className="flex items-center gap-3 px-4 py-2 flex-shrink-0"
@@ -250,6 +278,7 @@ export function PlayerPage() {
                 videoRef.current.play();
               }
             }}
+            onWordClick={handleWordClick}
           />
           </div>
         </div>

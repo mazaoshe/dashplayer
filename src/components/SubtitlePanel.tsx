@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useCallback } from "react";
 import { useSubtitleStore } from "@/stores/subtitleStore";
 import type { ISubtitleItem } from "@/types/media";
 
@@ -9,9 +9,10 @@ const ITEM_H_EST = 40; // px, estimated height per item for spacers
 
 interface Props {
   onCueClick?: (item: ISubtitleItem) => void;
+  onWordClick?: (word: string, anchor: { x: number; y: number }) => void;
 }
 
-export function SubtitlePanel({ onCueClick }: Props) {
+export function SubtitlePanel({ onCueClick, onWordClick }: Props) {
   const items = useSubtitleStore((s) => s.items);
   const activeIndex = useSubtitleStore((s) => s.activeIndex);
   const displayMode = useSubtitleStore((s) => s.displayMode);
@@ -25,6 +26,23 @@ export function SubtitlePanel({ onCueClick }: Props) {
       activeRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }, [activeIndex]);
+
+  const handleContextMenu = useCallback((e: React.MouseEvent) => {
+    if (!onWordClick) return;
+    e.preventDefault();
+    // Find the word at the right-click position using WebKit caret API
+    const range = document.caretRangeFromPoint(e.clientX, e.clientY);
+    if (!range || range.startContainer.nodeType !== Node.TEXT_NODE) return;
+    const text = range.startContainer.textContent ?? "";
+    const offset = range.startOffset;
+    let start = offset;
+    let end = offset;
+    while (start > 0 && /[a-zA-Z'-]/.test(text[start - 1])) start--;
+    while (end < text.length && /[a-zA-Z'-]/.test(text[end])) end++;
+    const word = text.slice(start, end).toLowerCase().replace(/[^a-zA-Z'-]/g, "");
+    if (!word) return;
+    onWordClick(word, { x: e.clientX, y: e.clientY });
+  }, [onWordClick]);
 
   if (items.length === 0) {
     return (
@@ -83,6 +101,7 @@ export function SubtitlePanel({ onCueClick }: Props) {
               ref={isActive ? activeRef : undefined}
               className="px-4 py-1 text-sm leading-relaxed transition-colors duration-100"
               onClick={() => onCueClick?.(item)}
+              onContextMenu={handleContextMenu}
               style={{
                 cursor: onCueClick ? "pointer" : "default",
                 color: isActive ? "var(--text-primary)" : "var(--text-tertiary)",

@@ -45,7 +45,13 @@ export function HomePage() {
   const [videos, setVideos] = useState<IVideo[]>([]);
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
   const [isDragging, setIsDragging] = useState(false);
+  const [hasDict, setHasDict] = useState(true); // optimistic, checked on mount
+  const [importingDict, setImportingDict] = useState(false);
   const processingRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    invoke<boolean>("has_dict").then(setHasDict);
+  }, []);
 
   // Load list on mount, then auto-process any MKV/AVI without transcoded_path
   useEffect(() => {
@@ -90,7 +96,19 @@ export function HomePage() {
         } else if (event.payload.type === "drop") {
           setIsDragging(false);
           for (const path of event.payload.paths) {
-            await importFile(path);
+            if (path.toLowerCase().endsWith(".db")) {
+              setImportingDict(true);
+              try {
+                await invoke("import_dict", { srcPath: path });
+                setHasDict(true);
+              } catch (err) {
+                console.error("import_dict failed:", err);
+              } finally {
+                setImportingDict(false);
+              }
+            } else {
+              await importFile(path);
+            }
           }
         } else {
           setIsDragging(false);
@@ -191,6 +209,35 @@ export function HomePage() {
               );
             })}
           </ul>
+        )}
+
+        {/* Dict setup hint */}
+        {!hasDict && (
+          <div
+            className="mt-6 rounded-lg px-4 py-3 text-sm flex items-center gap-3"
+            style={{ background: "var(--bg-panel)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
+          >
+            <span style={{ color: "var(--accent)", fontSize: 18 }}>📖</span>
+            <span>
+              {importingDict ? (
+                <span style={{ color: "var(--accent)" }}>词典导入中…</span>
+              ) : (
+                <>
+                  拖入 <strong>ecdict.db</strong> 文件以启用双击查词功能。
+                  词库下载：
+                  <a
+                    href="https://github.com/skywind3000/ECDICT/releases"
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: "var(--accent)", marginLeft: 4 }}
+                  >
+                    ECDICT Releases
+                  </a>
+                  （选 ecdict-ultimate-*.zip，解压后拖入 .db 文件）
+                </>
+              )}
+            </span>
+          </div>
         )}
       </div>
     </div>

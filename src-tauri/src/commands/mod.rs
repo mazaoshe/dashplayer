@@ -1,5 +1,7 @@
+pub mod dict_cmds;
 pub mod media_cmds;
 pub mod subtitle_cmds;
 
+pub use dict_cmds::*;
 pub use media_cmds::*;
 pub use subtitle_cmds::*;
