@@ -1,44 +1,100 @@
 use std::path::Path;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 use crate::db::{DbPool, models::Video, queries};
-use crate::error::AppResult;
-use crate::media::scanner;
+use crate::error::{AppError, AppResult};
+use crate::media::{scanner, transcoder};
 
-/// 扫描单个文件，写入数据库，返回 Video 记录。
-/// 拖拽导入时调用。
+/// Probe duration and remux (if needed), then update the DB record.
+/// Returns the final Video row.
+async fn finalize_video(
+    app: &AppHandle,
+    db: &State<'_, DbPool>,
+    video: Video,
+) -> AppResult<Video> {
+    let file_path = Path::new(&video.file_path).to_path_buf();
+
+    // Probe real duration (non-blocking async)
+    let duration_ms = transcoder::probe_duration_ms(&file_path).await;
+
+    // Remux if the format isn't natively playable by WKWebView
+    let transcoded_path = if transcoder::needs_remux(&file_path) {
+        let app_data_dir = app
+            .path()
+            .app_data_dir()
+            .map_err(|e| AppError::Config(e.to_string()))?;
+        let cache_dir = app_data_dir.join("cache");
+        std::fs::create_dir_all(&cache_dir)?;
+
+        let dst = cache_dir.join(format!("{}.mp4", video.id));
+
+        if dst.exists() {
+            // Already remuxed on a previous import
+            Some(dst.to_string_lossy().into_owned())
+        } else {
+            match transcoder::remux_to_mp4(&file_path, &dst).await {
+                Ok(_) => Some(dst.to_string_lossy().into_owned()),
+                Err(e) => {
+                    eprintln!("[transcoder] remux failed for {}: {e}", video.file_path);
+                    None // Fall through — playback may fail, but import succeeds
+                }
+            }
+        }
+    } else {
+        None
+    };
+
+    // Persist duration + transcoded path, then return fresh record
+    let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+    queries::update_video_media_info(&conn, &video.id, duration_ms, transcoded_path.as_deref())?;
+    queries::get_video_by_id(&conn, &video.id)
+}
+
+// ─────────────────────────────────────────────────────────
+
 #[tauri::command]
-pub async fn import_file(path: String, db: State<'_, DbPool>) -> AppResult<Video> {
+pub async fn import_file(
+    app: AppHandle,
+    path: String,
+    db: State<'_, DbPool>,
+) -> AppResult<Video> {
     let insert = scanner::scan_file(Path::new(&path))?;
-    let conn = db.0.lock().map_err(|_| {
-        crate::error::AppError::Config("db lock poisoned".into())
-    })?;
-    queries::upsert_video(&conn, &insert)
+    let video = {
+        let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+        queries::upsert_video(&conn, &insert)?
+    };
+    finalize_video(&app, &db, video).await
 }
 
-/// 扫描目录下所有媒体文件，批量写入数据库，返回完整列表。
 #[tauri::command]
-pub async fn import_directory(path: String, db: State<'_, DbPool>) -> AppResult<Vec<Video>> {
+pub async fn import_directory(
+    app: AppHandle,
+    path: String,
+    db: State<'_, DbPool>,
+) -> AppResult<Vec<Video>> {
     let inserts = scanner::scan_directory(Path::new(&path))?;
-    let conn = db.0.lock().map_err(|_| {
-        crate::error::AppError::Config("db lock poisoned".into())
-    })?;
-    for insert in &inserts {
-        queries::upsert_video(&conn, insert)?;
+    let videos: Vec<Video> = {
+        let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+        inserts
+            .iter()
+            .map(|ins| queries::upsert_video(&conn, ins))
+            .collect::<AppResult<Vec<_>>>()?
+    };
+
+    // Finalize (probe + remux) sequentially to avoid saturating CPU
+    let mut results = Vec::with_capacity(videos.len());
+    for video in videos {
+        results.push(finalize_video(&app, &db, video).await?);
     }
-    queries::get_all_videos(&conn)
+    Ok(results)
 }
 
-/// 返回所有历史视频（首页列表）。
 #[tauri::command]
 pub async fn get_all_videos(db: State<'_, DbPool>) -> AppResult<Vec<Video>> {
-    let conn = db.0.lock().map_err(|_| {
-        crate::error::AppError::Config("db lock poisoned".into())
-    })?;
+    let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
     queries::get_all_videos(&conn)
 }
 
-/// 更新播放位置（每 5 秒调用一次）。
 #[tauri::command]
 pub async fn update_position(
     video_id: String,
@@ -46,8 +102,6 @@ pub async fn update_position(
     progress: f64,
     db: State<'_, DbPool>,
 ) -> AppResult<()> {
-    let conn = db.0.lock().map_err(|_| {
-        crate::error::AppError::Config("db lock poisoned".into())
-    })?;
+    let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
     queries::update_video_position(&conn, &video_id, position_ms, progress)
 }

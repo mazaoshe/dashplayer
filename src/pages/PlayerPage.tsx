@@ -144,7 +144,9 @@ export function PlayerPage() {
 
   if (!currentVideo) return null;
 
-  const videoSrc = convertFileSrc(currentVideo.file_path);
+  // Use remuxed MP4 for formats WKWebView can't play natively (e.g. MKV)
+  const playbackPath = currentVideo.transcoded_path ?? currentVideo.file_path;
+  const videoSrc = convertFileSrc(playbackPath);
 
   return (
     <div

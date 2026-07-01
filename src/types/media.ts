@@ -17,6 +17,7 @@ export interface IVideo {
   media_type: "video" | "audio";
   last_position_ms: number;
   progress: number;
+  transcoded_path: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -9,6 +9,27 @@ fn now_iso() -> String {
     Utc::now().to_rfc3339()
 }
 
+// ── Video row mapper ──────────────────────────────────────
+
+fn row_to_video(row: &rusqlite::Row<'_>) -> rusqlite::Result<Video> {
+    Ok(Video {
+        id:               row.get(0)?,
+        file_path:        row.get(1)?,
+        file_name:        row.get(2)?,
+        duration_ms:      row.get(3)?,
+        file_size:        row.get(4)?,
+        media_type:       row.get(5)?,
+        last_position_ms: row.get(6)?,
+        progress:         row.get(7)?,
+        transcoded_path:  row.get(8)?,
+        created_at:       row.get(9)?,
+        updated_at:       row.get(10)?,
+    })
+}
+
+const VIDEO_COLS: &str = "id, file_path, file_name, duration_ms, file_size, media_type,
+                           last_position_ms, progress, transcoded_path, created_at, updated_at";
+
 // ── Videos ───────────────────────────────────────────────
 
 pub fn upsert_video(conn: &Connection, insert: &VideoInsert) -> AppResult<Video> {
@@ -21,7 +42,6 @@ pub fn upsert_video(conn: &Connection, insert: &VideoInsert) -> AppResult<Video>
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, 0.0, ?7, ?7)
          ON CONFLICT(file_path) DO UPDATE SET
              file_name   = excluded.file_name,
-             duration_ms = excluded.duration_ms,
              file_size   = excluded.file_size,
              updated_at  = excluded.updated_at",
         params![id, insert.file_path, insert.file_name,
@@ -31,24 +51,36 @@ pub fn upsert_video(conn: &Connection, insert: &VideoInsert) -> AppResult<Video>
     get_video_by_path(conn, &insert.file_path)
 }
 
+pub fn update_video_media_info(
+    conn: &Connection,
+    video_id: &str,
+    duration_ms: i64,
+    transcoded_path: Option<&str>,
+) -> AppResult<()> {
+    conn.execute(
+        "UPDATE videos SET duration_ms = ?1, transcoded_path = ?2, updated_at = ?3 WHERE id = ?4",
+        params![duration_ms, transcoded_path, now_iso(), video_id],
+    )?;
+    Ok(())
+}
+
+pub fn get_video_by_id(conn: &Connection, id: &str) -> AppResult<Video> {
+    conn.query_row(
+        &format!("SELECT {VIDEO_COLS} FROM videos WHERE id = ?1"),
+        params![id],
+        row_to_video,
+    )
+    .map_err(|e| match e {
+        rusqlite::Error::QueryReturnedNoRows => AppError::NotFound(id.to_string()),
+        other => AppError::Database(other),
+    })
+}
+
 pub fn get_video_by_path(conn: &Connection, file_path: &str) -> AppResult<Video> {
     conn.query_row(
-        "SELECT id, file_path, file_name, duration_ms, file_size, media_type,
-                last_position_ms, progress, created_at, updated_at
-         FROM videos WHERE file_path = ?1",
+        &format!("SELECT {VIDEO_COLS} FROM videos WHERE file_path = ?1"),
         params![file_path],
-        |row| Ok(Video {
-            id:               row.get(0)?,
-            file_path:        row.get(1)?,
-            file_name:        row.get(2)?,
-            duration_ms:      row.get(3)?,
-            file_size:        row.get(4)?,
-            media_type:       row.get(5)?,
-            last_position_ms: row.get(6)?,
-            progress:         row.get(7)?,
-            created_at:       row.get(8)?,
-            updated_at:       row.get(9)?,
-        }),
+        row_to_video,
     )
     .map_err(|e| match e {
         rusqlite::Error::QueryReturnedNoRows => AppError::NotFound(file_path.to_string()),
@@ -58,24 +90,11 @@ pub fn get_video_by_path(conn: &Connection, file_path: &str) -> AppResult<Video>
 
 pub fn get_all_videos(conn: &Connection) -> AppResult<Vec<Video>> {
     let mut stmt = conn.prepare(
-        "SELECT id, file_path, file_name, duration_ms, file_size, media_type,
-                last_position_ms, progress, created_at, updated_at
-         FROM videos ORDER BY updated_at DESC",
+        &format!("SELECT {VIDEO_COLS} FROM videos ORDER BY updated_at DESC"),
     )?;
 
     let videos = stmt
-        .query_map([], |row| Ok(Video {
-            id:               row.get(0)?,
-            file_path:        row.get(1)?,
-            file_name:        row.get(2)?,
-            duration_ms:      row.get(3)?,
-            file_size:        row.get(4)?,
-            media_type:       row.get(5)?,
-            last_position_ms: row.get(6)?,
-            progress:         row.get(7)?,
-            created_at:       row.get(8)?,
-            updated_at:       row.get(9)?,
-        }))?
+        .query_map([], row_to_video)?
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(videos)

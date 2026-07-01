@@ -10,6 +10,7 @@ pub struct Video {
     pub media_type: String,
     pub last_position_ms: i64,
     pub progress: f64,
+    pub transcoded_path: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
