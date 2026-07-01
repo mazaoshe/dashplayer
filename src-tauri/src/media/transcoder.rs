@@ -62,9 +62,13 @@ pub async fn remux_to_mp4(src: &Path, dst: &Path) -> AppResult<()> {
     let ffmpeg = find_bin("ffmpeg")
         .ok_or_else(|| AppError::Config("ffmpeg not found".into()))?;
 
+    // -map 0:V? copies all video streams (if present)
+    // -map 0:a? copies all audio streams (if present)
+    // Subtitle/attachment streams are intentionally skipped (MP4 doesn't support subrip)
     let out = Command::new(&ffmpeg)
         .arg("-i").arg(src)
-        .args(["-c", "copy", "-movflags", "+faststart", "-y"])
+        .args(["-map", "0:V?", "-map", "0:a?",
+               "-c", "copy", "-movflags", "+faststart", "-y"])
         .arg(dst)
         .output()
         .await
@@ -72,12 +76,6 @@ pub async fn remux_to_mp4(src: &Path, dst: &Path) -> AppResult<()> {
 
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr);
-        // Check if it failed because of incompatible codec (needs re-encode)
-        if stderr.contains("codec not supported") || stderr.contains("invalid codec tag") {
-            return Err(AppError::Config(format!(
-                "Stream copy failed (codec may need transcoding): {stderr}"
-            )));
-        }
         return Err(AppError::Config(format!("ffmpeg remux failed: {stderr}")));
     }
 

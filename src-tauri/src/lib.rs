@@ -26,6 +26,7 @@ pub fn run() {
             commands::import_directory,
             commands::get_all_videos,
             commands::update_position,
+            commands::process_video,
             commands::load_subtitles,
             commands::get_subtitle_items,
             commands::get_subtitle_for_video,

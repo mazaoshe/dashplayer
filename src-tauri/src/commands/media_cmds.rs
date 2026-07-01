@@ -89,6 +89,21 @@ pub async fn import_directory(
     Ok(results)
 }
 
+/// Re-process an existing video: re-probe duration and remux if needed.
+/// Useful for videos imported before M2 that have no transcoded_path.
+#[tauri::command]
+pub async fn process_video(
+    app: AppHandle,
+    video_id: String,
+    db: State<'_, DbPool>,
+) -> AppResult<Video> {
+    let video = {
+        let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+        queries::get_video_by_id(&conn, &video_id)?
+    };
+    finalize_video(&app, &db, video).await
+}
+
 #[tauri::command]
 pub async fn get_all_videos(db: State<'_, DbPool>) -> AppResult<Vec<Video>> {
     let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;

@@ -1,9 +1,17 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@/lib/invoke";
 import { usePlayerStore } from "@/stores/playerStore";
 import type { IVideo } from "@/types/media";
+
+const NON_NATIVE_EXTS = [".mkv", ".avi", ".flv", ".webm", ".wmv", ".ts", ".m2ts"];
+
+function needsProcessing(v: IVideo): boolean {
+  const lower = v.file_path.toLowerCase();
+  return v.transcoded_path === null &&
+    NON_NATIVE_EXTS.some((ext) => lower.endsWith(ext));
+}
 
 function formatDuration(ms: number): string {
   if (ms === 0) return "--:--";
@@ -20,26 +28,58 @@ function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
+/** Merge updated video into list, or prepend if new. */
+function mergeVideo(prev: IVideo[], video: IVideo): IVideo[] {
+  const idx = prev.findIndex((v) => v.id === video.id);
+  if (idx >= 0) {
+    const next = [...prev];
+    next[idx] = video;
+    return next;
+  }
+  return [video, ...prev];
+}
+
 export function HomePage() {
   const navigate = useNavigate();
   const setCurrentVideo = usePlayerStore((s) => s.setCurrentVideo);
   const [videos, setVideos] = useState<IVideo[]>([]);
+  const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
   const [isDragging, setIsDragging] = useState(false);
+  const processingRef = useRef<Set<string>>(new Set());
 
+  // Load list on mount, then auto-process any MKV/AVI without transcoded_path
   useEffect(() => {
-    invoke<IVideo[]>("get_all_videos").then(setVideos).catch(console.error);
+    invoke<IVideo[]>("get_all_videos").then((list) => {
+      setVideos(list);
+      // Background-process videos that need remux but haven't been processed yet
+      for (const v of list) {
+        if (needsProcessing(v) && !processingRef.current.has(v.id)) {
+          processingRef.current.add(v.id);
+          setProcessingIds((s) => new Set([...s, v.id]));
+          invoke<IVideo>("process_video", { videoId: v.id })
+            .then((updated) => {
+              setVideos((prev) => mergeVideo(prev, updated));
+            })
+            .catch((err) => console.error("process_video failed:", err))
+            .finally(() => {
+              processingRef.current.delete(v.id);
+              setProcessingIds((s) => { const n = new Set(s); n.delete(v.id); return n; });
+            });
+        }
+      }
+    }).catch(console.error);
   }, []);
 
   const importFile = useCallback(async (path: string) => {
     try {
       const video = await invoke<IVideo>("import_file", { path });
-      setVideos((prev) => prev.find((v) => v.id === video.id) ? prev : [video, ...prev]);
+      setVideos((prev) => mergeVideo(prev, video));
     } catch (err) {
       console.error("import failed:", err);
     }
   }, []);
 
-  // Tauri 原生拖拽事件（能拿到真实文件路径）
+  // Tauri native drag-drop (has real file paths)
   useEffect(() => {
     let unlisten: (() => void) | undefined;
 
@@ -98,40 +138,58 @@ export function HomePage() {
           </div>
         ) : (
           <ul className="space-y-2">
-            {videos.map((v) => (
-              <li key={v.id}>
-                <button
-                  onClick={() => openVideo(v)}
-                  className="w-full text-left rounded-lg px-4 py-3 transition-colors duration-150 flex items-center gap-4"
-                  style={{ background: "var(--bg-panel)" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-surface)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "var(--bg-panel)")}
-                >
-                  <div className="w-1 h-10 rounded-full flex-shrink-0 overflow-hidden"
-                    style={{ background: "var(--bg-surface)" }}>
-                    <div
-                      className="w-full rounded-full"
-                      style={{
-                        height: `${Math.round(v.progress * 100)}%`,
-                        background: "var(--accent)",
-                        minHeight: v.progress > 0 ? "4px" : "0",
-                      }}
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{v.file_name}</p>
-                    <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
-                      {formatDuration(v.duration_ms)} · {formatSize(v.file_size)}
-                      {v.progress > 0 && (
-                        <span className="ml-2" style={{ color: "var(--accent)" }}>
-                          {Math.round(v.progress * 100)}%
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                </button>
-              </li>
-            ))}
+            {videos.map((v) => {
+              const isProcessing = processingIds.has(v.id);
+              return (
+                <li key={v.id}>
+                  <button
+                    onClick={() => !isProcessing && openVideo(v)}
+                    disabled={isProcessing}
+                    className="w-full text-left rounded-lg px-4 py-3 transition-colors duration-150 flex items-center gap-4"
+                    style={{
+                      background: "var(--bg-panel)",
+                      opacity: isProcessing ? 0.6 : 1,
+                      cursor: isProcessing ? "default" : "pointer",
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isProcessing) e.currentTarget.style.background = "var(--bg-surface)";
+                    }}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "var(--bg-panel)")}
+                  >
+                    {/* Progress bar */}
+                    <div className="w-1 h-10 rounded-full flex-shrink-0 overflow-hidden"
+                      style={{ background: "var(--bg-surface)" }}>
+                      <div
+                        className="w-full rounded-full"
+                        style={{
+                          height: `${Math.round(v.progress * 100)}%`,
+                          background: "var(--accent)",
+                          minHeight: v.progress > 0 ? "4px" : "0",
+                        }}
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate">{v.file_name}</p>
+                      <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
+                        {isProcessing ? (
+                          <span style={{ color: "var(--accent)" }}>转码中，请稍候…</span>
+                        ) : (
+                          <>
+                            {formatDuration(v.duration_ms)} · {formatSize(v.file_size)}
+                            {v.progress > 0 && (
+                              <span className="ml-2" style={{ color: "var(--accent)" }}>
+                                {Math.round(v.progress * 100)}%
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </p>
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
