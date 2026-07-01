@@ -1,0 +1,221 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "hermes-agent",
+  "elements": [
+    {
+      "type": "text",
+      "id": "t",
+      "x": 40,
+      "y": 30,
+      "width": 184.8,
+      "height": 28.799999999999997,
+      "text": "Screen 3: \u770b\u5267\u6a21\u5f0f",
+      "fontSize": 24,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "Screen 3: \u770b\u5267\u6a21\u5f0f",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "s",
+      "x": 40,
+      "y": 60,
+      "width": 130.9,
+      "height": 16.8,
+      "text": "\u5168\u5c4f\u6c89\u6d78\u5f0f\u89c2\u770b\uff0c\u5b57\u5e55\u53e0\u52a0\u5728\u89c6\u9891\u5e95\u90e8",
+      "fontSize": 14,
+      "fontFamily": 1,
+      "strokeColor": "#888",
+      "originalText": "\u5168\u5c4f\u6c89\u6d78\u5f0f\u89c2\u770b\uff0c\u5b57\u5e55\u53e0\u52a0\u5728\u89c6\u9891\u5e95\u90e8",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "win",
+      "x": 40,
+      "y": 90,
+      "width": 850,
+      "height": 530,
+      "strokeColor": "#333",
+      "backgroundColor": "#000000",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "boundElements": [
+        {
+          "id": "t_win",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "t_win",
+      "x": 45,
+      "y": 349,
+      "width": 840,
+      "height": 14.399999999999999,
+      "text": "\u770b\u5267\u6a21\u5f0f\uff08\u5168\u5c4f\u6c89\u6d78\uff09",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#888",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "win",
+      "originalText": "\u770b\u5267\u6a21\u5f0f\uff08\u5168\u5c4f\u6c89\u6d78\uff09",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "hint",
+      "x": 350,
+      "y": 140,
+      "width": 171.60000000000002,
+      "height": 15.6,
+      "text": "\u6309\u4e0b Esc \u6216 Ctrl+H \u663e\u793a/\u9690\u85cf\u63a7\u5236\u680f",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#555555",
+      "originalText": "\u6309\u4e0b Esc \u6216 Ctrl+H \u663e\u793a/\u9690\u85cf\u63a7\u5236\u680f",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "sub_overlay",
+      "x": 120,
+      "y": 460,
+      "width": 690,
+      "height": 80,
+      "strokeColor": "transparent",
+      "backgroundColor": "rgba(0,0,0,0.6)",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 6
+      }
+    },
+    {
+      "type": "text",
+      "id": "sub_en",
+      "x": 160,
+      "y": 475,
+      "width": 496.1,
+      "height": 26.4,
+      "text": "I never really thought about it that way.",
+      "fontSize": 22,
+      "fontFamily": 1,
+      "strokeColor": "#f7f8f8",
+      "originalText": "I never really thought about it that way.",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "sub_cn",
+      "x": 200,
+      "y": 510,
+      "width": 70.4,
+      "height": 19.2,
+      "text": "\u6211\u4ece\u672a\u8fd9\u6837\u60f3\u8fc7\u3002",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "strokeColor": "#8a8f98",
+      "originalText": "\u6211\u4ece\u672a\u8fd9\u6837\u60f3\u8fc7\u3002",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "pb",
+      "x": 40,
+      "y": 570,
+      "width": 850,
+      "height": 2,
+      "strokeColor": "transparent",
+      "backgroundColor": "rgba(255,255,255,0.15)",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100
+    },
+    {
+      "type": "rectangle",
+      "id": "pbf",
+      "x": 40,
+      "y": 570,
+      "width": 300,
+      "height": 2,
+      "strokeColor": "transparent",
+      "backgroundColor": "#5e6ad2",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100
+    },
+    {
+      "type": "text",
+      "id": "pts",
+      "x": 300,
+      "y": 576,
+      "width": 175.45000000000002,
+      "height": 13.2,
+      "text": "00:08:35 / 00:18:17  \u00b7  -1.0x",
+      "fontSize": 11,
+      "fontFamily": 1,
+      "strokeColor": "#62666d",
+      "originalText": "00:08:35 / 00:18:17  \u00b7  -1.0x",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "hint2",
+      "x": 360,
+      "y": 576,
+      "width": 242.00000000000003,
+      "height": 12.0,
+      "text": "\u2190 \u2192 \u4e0a\u4e0b\u53e5  \u00b7  Space \u6682\u505c  \u00b7  R \u91cd\u590d  \u00b7  E/C/B \u5b57\u5e55\u5207\u6362",
+      "fontSize": 10,
+      "fontFamily": 1,
+      "strokeColor": "#555555",
+      "originalText": "\u2190 \u2192 \u4e0a\u4e0b\u53e5  \u00b7  Space \u6682\u505c  \u00b7  R \u91cd\u590d  \u00b7  E/C/B \u5b57\u5e55\u5207\u6362",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "btn",
+      "x": 830,
+      "y": 95,
+      "width": 40,
+      "height": 40,
+      "strokeColor": "#4dabf7",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 50
+      }
+    },
+    {
+      "type": "text",
+      "id": "btnl",
+      "x": 838,
+      "y": 103,
+      "width": 9.9,
+      "height": 21.599999999999998,
+      "text": "\u2261",
+      "fontSize": 18,
+      "fontFamily": 1,
+      "strokeColor": "#1971c2",
+      "originalText": "\u2261",
+      "autoResize": true
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff"
+  }
+}

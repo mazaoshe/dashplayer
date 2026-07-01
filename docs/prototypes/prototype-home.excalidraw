@@ -1,0 +1,842 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "hermes-agent",
+  "elements": [
+    {
+      "type": "text",
+      "id": "title",
+      "x": 40,
+      "y": 30,
+      "width": 338.8,
+      "height": 33.6,
+      "text": "DashPlayer \u91cd\u5236\u7248 \u00b7 \u4f4e\u4fdd\u771f\u539f\u578b",
+      "fontSize": 28,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "DashPlayer \u91cd\u5236\u7248 \u00b7 \u4f4e\u4fdd\u771f\u539f\u578b",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "x": 40,
+      "y": 65,
+      "width": 188.10000000000002,
+      "height": 21.599999999999998,
+      "text": "Screen 1: \u9996\u9875 / \u64ad\u653e\u5386\u53f2",
+      "fontSize": 18,
+      "fontFamily": 1,
+      "strokeColor": "#666666",
+      "originalText": "Screen 1: \u9996\u9875 / \u64ad\u653e\u5386\u53f2",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "win",
+      "x": 40,
+      "y": 100,
+      "width": 800,
+      "height": 560,
+      "strokeColor": "#333",
+      "backgroundColor": "#f8f9fa",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": [
+        {
+          "id": "t_win",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "t_win",
+      "x": 45,
+      "y": 373,
+      "width": 790,
+      "height": 16.8,
+      "text": "\u5e94\u7528\u7a97\u53e3 (800\u00d7560)",
+      "fontSize": 14,
+      "fontFamily": 1,
+      "strokeColor": "#666",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "win",
+      "originalText": "\u5e94\u7528\u7a97\u53e3 (800\u00d7560)",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "topbar",
+      "x": 40,
+      "y": 100,
+      "width": 800,
+      "height": 40,
+      "strokeColor": "#ccc",
+      "backgroundColor": "#e9ecef",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "boundElements": [
+        {
+          "id": "t_topbar",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "t_topbar",
+      "x": 45,
+      "y": 114,
+      "width": 790,
+      "height": 14.399999999999999,
+      "text": "\u83dc\u5355\u680f: File  View  Tools  Learning  Help",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#555",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "topbar",
+      "originalText": "\u83dc\u5355\u680f: File  View  Tools  Learning  Help",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "logo",
+      "x": 55,
+      "y": 155,
+      "width": 160,
+      "height": 50,
+      "strokeColor": "#aaa",
+      "backgroundColor": "#dee2e6",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": [
+        {
+          "id": "t_logo",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "t_logo",
+      "x": 60,
+      "y": 173,
+      "width": 150,
+      "height": 16.8,
+      "text": "\ud83c\udfac Logo + \u5e94\u7528\u540d",
+      "fontSize": 14,
+      "fontFamily": 1,
+      "strokeColor": "#666",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "logo",
+      "originalText": "\ud83c\udfac Logo + \u5e94\u7528\u540d",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "search",
+      "x": 230,
+      "y": 165,
+      "width": 320,
+      "height": 34,
+      "strokeColor": "#ccc",
+      "backgroundColor": "#f1f3f5",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 8
+      },
+      "boundElements": [
+        {
+          "id": "t_search",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "t_search",
+      "x": 235,
+      "y": 176,
+      "width": 310,
+      "height": 14.399999999999999,
+      "text": "\u641c\u7d22\u89c6\u9891 / \u5b57\u5e55 / \u751f\u8bcd...",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#999",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "search",
+      "originalText": "\u641c\u7d22\u89c6\u9891 / \u5b57\u5e55 / \u751f\u8bcd...",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "qa1",
+      "x": 570,
+      "y": 155,
+      "width": 90,
+      "height": 34,
+      "strokeColor": "#4dabf7",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 6
+      },
+      "boundElements": [
+        {
+          "id": "t_qa1",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "t_qa1",
+      "x": 575,
+      "y": 166,
+      "width": 80,
+      "height": 14.399999999999999,
+      "text": "\u5bfc\u5165\u89c6\u9891",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#1971c2",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "qa1",
+      "originalText": "\u5bfc\u5165\u89c6\u9891",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "qa2",
+      "x": 670,
+      "y": 155,
+      "width": 90,
+      "height": 34,
+      "strokeColor": "#b197fc",
+      "backgroundColor": "#d0bfff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 6
+      },
+      "boundElements": [
+        {
+          "id": "t_qa2",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "t_qa2",
+      "x": 675,
+      "y": 166,
+      "width": 80,
+      "height": 14.399999999999999,
+      "text": "\u4e0b\u8f7d\u89c6\u9891",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#6741d9",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "qa2",
+      "originalText": "\u4e0b\u8f7d\u89c6\u9891",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "qa3",
+      "x": 770,
+      "y": 155,
+      "width": 55,
+      "height": 34,
+      "strokeColor": "#ccc",
+      "backgroundColor": "#f1f3f5",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 6
+      },
+      "boundElements": [
+        {
+          "id": "t_qa3",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "t_qa3",
+      "x": 775,
+      "y": 166,
+      "width": 45,
+      "height": 14.399999999999999,
+      "text": "\u8bbe\u7f6e",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#555",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "qa3",
+      "originalText": "\u8bbe\u7f6e",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "sec1",
+      "x": 55,
+      "y": 210,
+      "width": 39.6,
+      "height": 21.599999999999998,
+      "text": "\u7ee7\u7eed\u89c2\u770b",
+      "fontSize": 18,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "\u7ee7\u7eed\u89c2\u770b",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "vc0",
+      "x": 55,
+      "y": 235,
+      "width": 175,
+      "height": 90,
+      "strokeColor": "#dee2e6",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "type": "text",
+      "id": "vt0",
+      "x": 65,
+      "y": 245,
+      "width": 143.0,
+      "height": 15.6,
+      "text": "Young Sheldon S01E02",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "Young Sheldon S01E02",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "vm0",
+      "x": 65,
+      "y": 270,
+      "width": 108.9,
+      "height": 13.2,
+      "text": "\u82f1\u6587\u5b57\u5e55 | 18:17 | 35%",
+      "fontSize": 11,
+      "fontFamily": 1,
+      "strokeColor": "#666",
+      "originalText": "\u82f1\u6587\u5b57\u5e55 | 18:17 | 35%",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "pb0",
+      "x": 65,
+      "y": 295,
+      "width": 155,
+      "height": 6,
+      "strokeColor": "transparent",
+      "backgroundColor": "#e9ecef",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 8
+      }
+    },
+    {
+      "type": "rectangle",
+      "id": "pf0",
+      "x": 65,
+      "y": 295,
+      "width": 54,
+      "height": 6,
+      "strokeColor": "transparent",
+      "backgroundColor": "#5e6ad2",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 8
+      }
+    },
+    {
+      "type": "rectangle",
+      "id": "vc1",
+      "x": 245,
+      "y": 235,
+      "width": 175,
+      "height": 90,
+      "strokeColor": "#dee2e6",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "type": "text",
+      "id": "vt1",
+      "x": 255,
+      "y": 245,
+      "width": 100.10000000000001,
+      "height": 15.6,
+      "text": "Friends S01E01",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "Friends S01E01",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "vm1",
+      "x": 255,
+      "y": 270,
+      "width": 108.9,
+      "height": 13.2,
+      "text": "\u53cc\u8bed\u5b57\u5e55 | 22:00 | 72%",
+      "fontSize": 11,
+      "fontFamily": 1,
+      "strokeColor": "#666",
+      "originalText": "\u53cc\u8bed\u5b57\u5e55 | 22:00 | 72%",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "pb1",
+      "x": 255,
+      "y": 295,
+      "width": 155,
+      "height": 6,
+      "strokeColor": "transparent",
+      "backgroundColor": "#e9ecef",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 8
+      }
+    },
+    {
+      "type": "rectangle",
+      "id": "pf1",
+      "x": 255,
+      "y": 295,
+      "width": 111,
+      "height": 6,
+      "strokeColor": "transparent",
+      "backgroundColor": "#5e6ad2",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 8
+      }
+    },
+    {
+      "type": "rectangle",
+      "id": "vc2",
+      "x": 435,
+      "y": 235,
+      "width": 175,
+      "height": 90,
+      "strokeColor": "#dee2e6",
+      "backgroundColor": "#d0bfff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "type": "text",
+      "id": "vt2",
+      "x": 445,
+      "y": 245,
+      "width": 121.55000000000001,
+      "height": 15.6,
+      "text": "TED: How AI works",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "TED: How AI works",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "vm2",
+      "x": 445,
+      "y": 270,
+      "width": 114.95,
+      "height": 13.2,
+      "text": "AI \u5b57\u5e55 | 15:30 | \u5df2\u5b8c\u6210",
+      "fontSize": 11,
+      "fontFamily": 1,
+      "strokeColor": "#666",
+      "originalText": "AI \u5b57\u5e55 | 15:30 | \u5df2\u5b8c\u6210",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "pb2",
+      "x": 445,
+      "y": 295,
+      "width": 155,
+      "height": 6,
+      "strokeColor": "transparent",
+      "backgroundColor": "#e9ecef",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 8
+      }
+    },
+    {
+      "type": "rectangle",
+      "id": "pf2",
+      "x": 445,
+      "y": 295,
+      "width": 155,
+      "height": 6,
+      "strokeColor": "transparent",
+      "backgroundColor": "#5e6ad2",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 8
+      }
+    },
+    {
+      "type": "rectangle",
+      "id": "vc3",
+      "x": 625,
+      "y": 235,
+      "width": 175,
+      "height": 90,
+      "strokeColor": "#dee2e6",
+      "backgroundColor": "#f1f3f5",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "type": "text",
+      "id": "vt3",
+      "x": 635,
+      "y": 245,
+      "width": 114.4,
+      "height": 15.6,
+      "text": "The Crown S01E01",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "The Crown S01E01",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "vm3",
+      "x": 635,
+      "y": 270,
+      "width": 96.80000000000001,
+      "height": 13.2,
+      "text": "\u65e0\u5b57\u5e55 | 58:00 | \u65b0\u5efa",
+      "fontSize": 11,
+      "fontFamily": 1,
+      "strokeColor": "#666",
+      "originalText": "\u65e0\u5b57\u5e55 | 58:00 | \u65b0\u5efa",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "pb3",
+      "x": 635,
+      "y": 295,
+      "width": 155,
+      "height": 6,
+      "strokeColor": "transparent",
+      "backgroundColor": "#e9ecef",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 8
+      }
+    },
+    {
+      "type": "text",
+      "id": "sec2",
+      "x": 55,
+      "y": 345,
+      "width": 69.30000000000001,
+      "height": 21.599999999999998,
+      "text": "\u6700\u8fd1\u5b66\u4e60\u7684\u751f\u8bcd",
+      "fontSize": 18,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "\u6700\u8fd1\u5b66\u4e60\u7684\u751f\u8bcd",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "w0",
+      "x": 55,
+      "y": 370,
+      "width": 100.10000000000001,
+      "height": 16.8,
+      "text": "extraordinary",
+      "fontSize": 14,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "extraordinary",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "wm0",
+      "x": 160,
+      "y": 370,
+      "width": 217.8,
+      "height": 14.399999999999999,
+      "text": "adj. \u975e\u51e1\u7684 \u00b7 Young Sheldon 00:12:34",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#888",
+      "originalText": "adj. \u975e\u51e1\u7684 \u00b7 Young Sheldon 00:12:34",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "w1",
+      "x": 55,
+      "y": 400,
+      "width": 84.7,
+      "height": 16.8,
+      "text": "contemplate",
+      "fontSize": 14,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "contemplate",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "wm1",
+      "x": 160,
+      "y": 400,
+      "width": 165.0,
+      "height": 14.399999999999999,
+      "text": "v. \u6c89\u601d \u00b7 TED Talk 00:08:15",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#888",
+      "originalText": "v. \u6c89\u601d \u00b7 TED Talk 00:08:15",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "w2",
+      "x": 55,
+      "y": 430,
+      "width": 77.0,
+      "height": 16.8,
+      "text": "inevitable",
+      "fontSize": 14,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "inevitable",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "wm2",
+      "x": 160,
+      "y": 430,
+      "width": 191.4,
+      "height": 14.399999999999999,
+      "text": "adj. \u4e0d\u53ef\u907f\u514d\u7684 \u00b7 Friends 00:03:42",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#888",
+      "originalText": "adj. \u4e0d\u53ef\u907f\u514d\u7684 \u00b7 Friends 00:03:42",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "w3",
+      "x": 55,
+      "y": 460,
+      "width": 77.0,
+      "height": 16.8,
+      "text": "compelling",
+      "fontSize": 14,
+      "fontFamily": 1,
+      "strokeColor": "#1e1e1e",
+      "originalText": "compelling",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "wm3",
+      "x": 160,
+      "y": 460,
+      "width": 198.00000000000003,
+      "height": 14.399999999999999,
+      "text": "adj. \u5f15\u4eba\u5165\u80dc\u7684 \u00b7 TED Talk 00:15:20",
+      "fontSize": 12,
+      "fontFamily": 1,
+      "strokeColor": "#888",
+      "originalText": "adj. \u5f15\u4eba\u5165\u80dc\u7684 \u00b7 TED Talk 00:15:20",
+      "autoResize": true
+    },
+    {
+      "type": "rectangle",
+      "id": "stat",
+      "x": 55,
+      "y": 500,
+      "width": 770,
+      "height": 45,
+      "strokeColor": "#e9ecef",
+      "backgroundColor": "#f8f9fa",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "type": "text",
+      "id": "st1",
+      "x": 70,
+      "y": 510,
+      "width": 71.5,
+      "height": 15.6,
+      "text": "\u4eca\u65e5\u5b66\u4e60: 35\u5206\u949f",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#555",
+      "originalText": "\u4eca\u65e5\u5b66\u4e60: 35\u5206\u949f",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "st2",
+      "x": 260,
+      "y": 510,
+      "width": 64.35000000000001,
+      "height": 15.6,
+      "text": "\u672c\u65e5\u751f\u8bcd: 12\u4e2a",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#555",
+      "originalText": "\u672c\u65e5\u751f\u8bcd: 12\u4e2a",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "st3",
+      "x": 430,
+      "y": 510,
+      "width": 57.2,
+      "height": 15.6,
+      "text": "\u8fde\u7eed\u5b66\u4e60: 7\u5929",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#555",
+      "originalText": "\u8fde\u7eed\u5b66\u4e60: 7\u5929",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "st4",
+      "x": 610,
+      "y": 510,
+      "width": 71.5,
+      "height": 15.6,
+      "text": "\u603b\u8bcd\u6c47\u91cf: 248\u4e2a",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#555",
+      "originalText": "\u603b\u8bcd\u6c47\u91cf: 248\u4e2a",
+      "autoResize": true
+    },
+    {
+      "type": "text",
+      "id": "navhint",
+      "x": 40,
+      "y": 670,
+      "width": 243.10000000000002,
+      "height": 15.6,
+      "text": "\u5de6\u4fa7\u5bfc\u822a\uff08\u672a\u6765\u7248\u672c\uff09\uff1a\u64ad\u653e\u5217\u8868 | \u8bcd\u6c47\u5de5\u574a | \u5b66\u4e60\u7edf\u8ba1 | \u8bbe\u7f6e",
+      "fontSize": 13,
+      "fontFamily": 1,
+      "strokeColor": "#999",
+      "originalText": "\u5de6\u4fa7\u5bfc\u822a\uff08\u672a\u6765\u7248\u672c\uff09\uff1a\u64ad\u653e\u5217\u8868 | \u8bcd\u6c47\u5de5\u574a | \u5b66\u4e60\u7edf\u8ba1 | \u8bbe\u7f6e",
+      "autoResize": true
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff"
+  }
+}

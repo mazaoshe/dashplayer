@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* ── 全局 CSS 变量（来自 PRD §6.2 配色方案）── */
+:root {
+  /* 播放界面（深色，Linear 风格）*/
+  --bg-primary:    #0f0f0f;
+  --bg-panel:      #1a1a1a;
+  --bg-surface:    #242424;
+  --accent:        #5e6ad2;
+  --accent-hover:  #6e7ae2;
+  --text-primary:  #f7f8f8;
+  --text-secondary:#8a8f98;
+  --text-tertiary: #62666d;
+  --border:        rgba(255,255,255,0.06);
+  --success:       #10b981;
+
+  /* 排版 */
+  font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+
+  color: var(--text-primary);
+  background-color: var(--bg-primary);
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }

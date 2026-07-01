@@ -1,0 +1,36 @@
+# Rust / Cargo
+src-tauri/target/
+Cargo.lock
+
+# Node / pnpm
+node_modules/
+dist/
+dist-ssr/
+
+# Tauri
+src-tauri/gen/
+
+# macOS
+.DS_Store
+**/.DS_Store
+
+# IDE
+.idea/
+*.iml
+.obsidian/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Local dictionary / AI model files (too large for git)
+*.mdx
+*.mdd
+*.dict
+*.bin
