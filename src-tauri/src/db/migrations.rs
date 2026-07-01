@@ -7,6 +7,9 @@ pub fn run_migrations(conn: &Connection) -> AppResult<()> {
     if version < 1 {
         migration_v1(conn)?;
     }
+    if version < 2 {
+        migration_v2(conn)?;
+    }
 
     Ok(())
 }
@@ -56,5 +59,13 @@ fn migration_v1(conn: &Connection) -> AppResult<()> {
         PRAGMA user_version = 1;
     ")?;
 
+    Ok(())
+}
+
+fn migration_v2(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch("
+        ALTER TABLE videos ADD COLUMN transcoded_path TEXT;
+        PRAGMA user_version = 2;
+    ")?;
     Ok(())
 }
