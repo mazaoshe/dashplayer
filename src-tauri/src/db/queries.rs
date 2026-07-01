@@ -118,6 +118,29 @@ pub fn insert_subtitle(conn: &Connection, insert: &SubtitleInsert) -> AppResult<
     })
 }
 
+pub fn get_subtitle_for_video_path(
+    conn: &Connection,
+    video_id: &str,
+    file_path: &str,
+) -> AppResult<Option<Subtitle>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, video_id, language, is_embedded, source, file_path, created_at
+         FROM subtitles WHERE video_id = ?1 AND file_path = ?2 LIMIT 1",
+    )?;
+
+    let mut rows = stmt.query_map(params![video_id, file_path], |row| Ok(Subtitle {
+        id:          row.get(0)?,
+        video_id:    row.get(1)?,
+        language:    row.get(2)?,
+        is_embedded: row.get::<_, i32>(3)? != 0,
+        source:      row.get(4)?,
+        file_path:   row.get(5)?,
+        created_at:  row.get(6)?,
+    }))?;
+
+    Ok(rows.next().transpose()?)
+}
+
 pub fn get_subtitles_for_video(conn: &Connection, video_id: &str) -> AppResult<Vec<Subtitle>> {
     let mut stmt = conn.prepare(
         "SELECT id, video_id, language, is_embedded, source, file_path, created_at

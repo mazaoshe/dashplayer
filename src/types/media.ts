@@ -1,3 +1,13 @@
+export interface ISubtitleItem {
+  id: number;
+  subtitle_id: string;
+  seq: number;
+  start_ms: number;
+  end_ms: number;
+  text: string;
+  translation: string | null;
+}
+
 export interface IVideo {
   id: string;
   file_path: string;
