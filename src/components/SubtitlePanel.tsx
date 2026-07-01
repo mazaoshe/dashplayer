@@ -1,6 +1,11 @@
 import { useRef, useEffect } from "react";
 import { useSubtitleStore } from "@/stores/subtitleStore";
 
+// Only render items within this many slots of the active cue.
+// Keeps DOM small regardless of total subtitle count.
+const HALF_WIN = 40;
+const ITEM_H_EST = 40; // px, estimated height per item for spacers
+
 export function SubtitlePanel() {
   const items = useSubtitleStore((s) => s.items);
   const activeIndex = useSubtitleStore((s) => s.activeIndex);
@@ -12,7 +17,7 @@ export function SubtitlePanel() {
 
   useEffect(() => {
     if (activeRef.current) {
-      activeRef.current.scrollIntoView({ block: "center", behavior: "smooth" });
+      activeRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }, [activeIndex]);
 
@@ -26,6 +31,13 @@ export function SubtitlePanel() {
       </div>
     );
   }
+
+  // Windowing: render only items near the active cue
+  const center = activeIndex >= 0 ? activeIndex : 0;
+  const winStart = Math.max(0, center - HALF_WIN);
+  const winEnd = Math.min(items.length, center + HALF_WIN + 1);
+  const topSpacerH = winStart * ITEM_H_EST;
+  const botSpacerH = (items.length - winEnd) * ITEM_H_EST;
 
   return (
     <div className="flex flex-col h-full">
@@ -51,7 +63,10 @@ export function SubtitlePanel() {
         className="flex-1 overflow-y-auto py-2"
         style={{ scrollbarWidth: "thin" }}
       >
-        {items.map((item, i) => {
+        {topSpacerH > 0 && <div style={{ height: topSpacerH }} />}
+
+        {items.slice(winStart, winEnd).map((item, relIdx) => {
+          const i = winStart + relIdx;
           const isActive = i === activeIndex;
           const isLooped = loopActive && i === loopCueIndex;
           const showEn = displayMode === "en" || displayMode === "bi";
@@ -94,6 +109,8 @@ export function SubtitlePanel() {
             </div>
           );
         })}
+
+        {botSpacerH > 0 && <div style={{ height: botSpacerH }} />}
       </div>
     </div>
   );

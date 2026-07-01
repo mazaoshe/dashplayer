@@ -5,7 +5,7 @@ use crate::db::{DbPool, models::{Video, SubtitleInsert}, queries};
 use crate::error::{AppError, AppResult};
 use crate::media::{scanner, srt, transcoder};
 
-/// Probe duration and remux (if needed), then update the DB record.
+/// Probe duration and remux (if needed), extract embedded subtitles, update the DB record.
 /// Returns the final Video row.
 async fn finalize_video(
     app: &AppHandle,
@@ -14,29 +14,27 @@ async fn finalize_video(
 ) -> AppResult<Video> {
     let file_path = Path::new(&video.file_path).to_path_buf();
 
+    let app_data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| AppError::Config(e.to_string()))?;
+    let cache_dir = app_data_dir.join("cache");
+    std::fs::create_dir_all(&cache_dir)?;
+
     // Probe real duration (non-blocking async)
     let duration_ms = transcoder::probe_duration_ms(&file_path).await;
 
     // Remux if the format isn't natively playable by WKWebView
     let transcoded_path = if transcoder::needs_remux(&file_path) {
-        let app_data_dir = app
-            .path()
-            .app_data_dir()
-            .map_err(|e| AppError::Config(e.to_string()))?;
-        let cache_dir = app_data_dir.join("cache");
-        std::fs::create_dir_all(&cache_dir)?;
-
         let dst = cache_dir.join(format!("{}.mp4", video.id));
-
         if dst.exists() {
-            // Already remuxed on a previous import
             Some(dst.to_string_lossy().into_owned())
         } else {
             match transcoder::remux_to_mp4(&file_path, &dst).await {
                 Ok(_) => Some(dst.to_string_lossy().into_owned()),
                 Err(e) => {
                     eprintln!("[transcoder] remux failed for {}: {e}", video.file_path);
-                    None // Fall through — playback may fail, but import succeeds
+                    None
                 }
             }
         }
@@ -50,61 +48,60 @@ async fn finalize_video(
         queries::update_video_media_info(&conn, &video.id, duration_ms, transcoded_path.as_deref())?;
     }
 
-    // Extract embedded subtitles (only if none stored yet)
-    let has_subs = {
-        let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
-        !queries::get_subtitles_for_video(&conn, &video.id)?.is_empty()
-    };
+    // Extract embedded subtitles. The existence check and insert happen inside the
+    // same mutex acquisition per stream, so concurrent process_video calls can't
+    // both see "no subtitles" and both insert duplicates.
+    let streams = transcoder::list_subtitle_streams(&file_path).await;
+    for stream in &streams {
+        let sub_file = cache_dir.join(format!("{}_sub{}.srt", video.id, stream.sub_index));
 
-    if !has_subs {
-        let app_data_dir = app
-            .path()
-            .app_data_dir()
-            .map_err(|e| AppError::Config(e.to_string()))?;
-        let cache_dir = app_data_dir.join("cache");
-        std::fs::create_dir_all(&cache_dir)?;
-
-        let streams = transcoder::list_subtitle_streams(&file_path).await;
-        for stream in &streams {
-            let sub_file = cache_dir.join(format!("{}_sub{}.srt", video.id, stream.sub_index));
-
-            // Extract to SRT (skip if it fails, e.g. image-based codec)
+        // Extract only if the SRT file isn't cached yet
+        if !sub_file.exists() {
             if transcoder::extract_subtitle_to_srt(&file_path, stream.sub_index, &sub_file)
                 .await
                 .is_err()
             {
                 continue;
             }
-
-            let content = match std::fs::read_to_string(&sub_file) {
-                Ok(c) => c,
-                Err(_) => continue,
-            };
-
-            // Insert subtitle row to get the real subtitle_id
-            let subtitle = {
-                let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
-                queries::insert_subtitle(&conn, &SubtitleInsert {
-                    video_id: video.id.clone(),
-                    language: stream.language.clone(),
-                    is_embedded: true,
-                    source: stream.codec.clone(),
-                    file_path: None,
-                })?
-            };
-
-            // Parse SRT with the real subtitle_id
-            let items = match srt::parse_srt(&subtitle.id, &content) {
-                Ok(v) => v,
-                Err(e) => {
-                    eprintln!("[srt] parse failed for {}: {e}", sub_file.display());
-                    continue;
-                }
-            };
-
-            let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
-            queries::insert_subtitle_items_batch(&conn, &items)?;
         }
+
+        let content = match std::fs::read_to_string(&sub_file) {
+            Ok(c) => c,
+            Err(_) => continue,
+        };
+
+        // Atomically check + insert: both ops in one lock acquisition
+        let maybe_subtitle = {
+            let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+            let existing = queries::get_subtitles_for_video(&conn, &video.id)?;
+            if existing.iter().any(|s| s.is_embedded && s.language == stream.language) {
+                None // Already inserted (by this call or a concurrent one)
+            } else {
+                Some(queries::insert_subtitle(&conn, &SubtitleInsert {
+                    video_id:    video.id.clone(),
+                    language:    stream.language.clone(),
+                    is_embedded: true,
+                    source:      stream.codec.clone(),
+                    file_path:   None,
+                })?)
+            }
+        };
+
+        let subtitle = match maybe_subtitle {
+            Some(s) => s,
+            None => continue,
+        };
+
+        let items = match srt::parse_srt(&subtitle.id, &content) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("[srt] parse failed for {}: {e}", sub_file.display());
+                continue;
+            }
+        };
+
+        let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+        queries::insert_subtitle_items_batch(&conn, &items)?;
     }
 
     let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;

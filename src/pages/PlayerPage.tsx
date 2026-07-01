@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -8,7 +8,9 @@ import { useSubtitleSync } from "@/hooks/useSubtitleSync";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { SubtitlePanel } from "@/components/SubtitlePanel";
 import { invoke } from "@/lib/invoke";
-import type { ISubtitleItem } from "@/types/media";
+import type { ISubtitleItem, IVideo } from "@/types/media";
+
+const NON_NATIVE_EXTS = [".mkv", ".avi", ".flv", ".webm", ".wmv", ".ts", ".m2ts"];
 
 const SAVE_INTERVAL_MS = 5000;
 
@@ -18,6 +20,9 @@ export function PlayerPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const saveTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const [reprocessing, setReprocessing] = useState(false);
+  const retryingRef = useRef(false);
+
   const {
     currentVideo,
     currentTimeMs,
@@ -25,6 +30,7 @@ export function PlayerPage() {
     setIsPlaying,
     setCurrentTimeMs,
     setDurationMs,
+    setCurrentVideo,
     savePosition,
   } = usePlayerStore();
 
@@ -44,6 +50,26 @@ export function PlayerPage() {
       videoRef.current.currentTime = cue.start_ms / 1000;
     }
   }, [currentTimeMs, loopActive, loopCueIndex, items]);
+
+  // ── Auto re-process if video fails to load (e.g. cached MP4 was deleted) ──
+  const handleVideoError = useCallback(async () => {
+    if (retryingRef.current || !currentVideo) return;
+    const lower = currentVideo.file_path.toLowerCase();
+    if (!NON_NATIVE_EXTS.some((ext) => lower.endsWith(ext))) return;
+
+    retryingRef.current = true;
+    setReprocessing(true);
+    try {
+      const updated = await invoke<IVideo>("process_video", { videoId: currentVideo.id });
+      setCurrentVideo(updated);
+      // React will re-render the <video src> automatically when currentVideo changes
+    } catch (err) {
+      console.error("Failed to re-process video on error:", err);
+    } finally {
+      retryingRef.current = false;
+      setReprocessing(false);
+    }
+  }, [currentVideo, setCurrentVideo]);
 
   // ── Guard: redirect if no video selected ──
   useEffect(() => {
@@ -178,7 +204,7 @@ export function PlayerPage() {
 
       {/* Main: video + subtitle panel */}
       <div className="flex flex-1 min-h-0">
-        <div className="flex-1 flex items-center justify-center" style={{ background: "#000" }}>
+        <div className="flex-1 flex items-center justify-center relative" style={{ background: "#000" }}>
           <video
             ref={videoRef}
             src={videoSrc}
@@ -190,7 +216,16 @@ export function PlayerPage() {
               if (videoRef.current) setCurrentTimeMs(videoRef.current.currentTime * 1000);
             }}
             onEnded={() => { setIsPlaying(false); stopSaveTimer(); }}
+            onError={handleVideoError}
           />
+          {reprocessing && (
+            <div
+              className="absolute inset-0 flex items-center justify-center text-sm"
+              style={{ background: "rgba(0,0,0,0.7)", color: "var(--text-secondary)" }}
+            >
+              转码中，请稍候…
+            </div>
+          )}
         </div>
 
         {/* Subtitle panel */}
