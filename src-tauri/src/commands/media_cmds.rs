@@ -1,9 +1,9 @@
 use std::path::Path;
 use tauri::{AppHandle, Manager, State};
 
-use crate::db::{DbPool, models::Video, queries};
+use crate::db::{DbPool, models::{Video, SubtitleInsert}, queries};
 use crate::error::{AppError, AppResult};
-use crate::media::{scanner, transcoder};
+use crate::media::{scanner, srt, transcoder};
 
 /// Probe duration and remux (if needed), then update the DB record.
 /// Returns the final Video row.
@@ -44,9 +44,70 @@ async fn finalize_video(
         None
     };
 
-    // Persist duration + transcoded path, then return fresh record
+    // Persist duration + transcoded path
+    {
+        let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+        queries::update_video_media_info(&conn, &video.id, duration_ms, transcoded_path.as_deref())?;
+    }
+
+    // Extract embedded subtitles (only if none stored yet)
+    let has_subs = {
+        let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+        !queries::get_subtitles_for_video(&conn, &video.id)?.is_empty()
+    };
+
+    if !has_subs {
+        let app_data_dir = app
+            .path()
+            .app_data_dir()
+            .map_err(|e| AppError::Config(e.to_string()))?;
+        let cache_dir = app_data_dir.join("cache");
+        std::fs::create_dir_all(&cache_dir)?;
+
+        let streams = transcoder::list_subtitle_streams(&file_path).await;
+        for stream in &streams {
+            let sub_file = cache_dir.join(format!("{}_sub{}.srt", video.id, stream.sub_index));
+
+            // Extract to SRT (skip if it fails, e.g. image-based codec)
+            if transcoder::extract_subtitle_to_srt(&file_path, stream.sub_index, &sub_file)
+                .await
+                .is_err()
+            {
+                continue;
+            }
+
+            let content = match std::fs::read_to_string(&sub_file) {
+                Ok(c) => c,
+                Err(_) => continue,
+            };
+
+            // Insert subtitle row to get the real subtitle_id
+            let subtitle = {
+                let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+                queries::insert_subtitle(&conn, &SubtitleInsert {
+                    video_id: video.id.clone(),
+                    language: stream.language.clone(),
+                    is_embedded: true,
+                    source: stream.codec.clone(),
+                    file_path: None,
+                })?
+            };
+
+            // Parse SRT with the real subtitle_id
+            let items = match srt::parse_srt(&subtitle.id, &content) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("[srt] parse failed for {}: {e}", sub_file.display());
+                    continue;
+                }
+            };
+
+            let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+            queries::insert_subtitle_items_batch(&conn, &items)?;
+        }
+    }
+
     let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
-    queries::update_video_media_info(&conn, &video.id, duration_ms, transcoded_path.as_deref())?;
     queries::get_video_by_id(&conn, &video.id)
 }
 

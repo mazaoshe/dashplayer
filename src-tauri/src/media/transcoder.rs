@@ -2,6 +2,16 @@ use std::path::{Path, PathBuf};
 use tokio::process::Command;
 use crate::error::{AppError, AppResult};
 
+/// Text-based subtitle codecs ffmpeg can convert to SRT.
+const TEXT_SUB_CODECS: &[&str] = &["subrip", "ass", "ssa", "webvtt", "microdvd", "sami", "mov_text"];
+
+pub struct SubtitleStream {
+    pub sub_index: u32,   // index within subtitle streams (for -map 0:s:{sub_index})
+    pub codec: String,
+    pub language: String, // "eng", "chi", "und", …
+    pub title: String,
+}
+
 /// File extensions that WKWebView (macOS) can play natively without ffmpeg.
 const NATIVE_EXTS: &[&str] = &["mp4", "mov", "m4v", "mp3", "m4a", "aac", "wav"];
 
@@ -29,6 +39,68 @@ fn find_bin(name: &str) -> Option<PathBuf> {
     }
     // Fall back to PATH
     Some(PathBuf::from(name))
+}
+
+/// Return all text-based subtitle streams in a media file.
+pub async fn list_subtitle_streams(file: &Path) -> Vec<SubtitleStream> {
+    let Some(ffprobe) = find_bin("ffprobe") else { return vec![] };
+
+    let out = Command::new(&ffprobe)
+        .args(["-v", "quiet", "-print_format", "json",
+               "-show_streams", "-select_streams", "s"])
+        .arg(file)
+        .output()
+        .await;
+
+    let Ok(out) = out else { return vec![] };
+    if !out.status.success() { return vec![] }
+
+    let json: serde_json::Value = match serde_json::from_slice(&out.stdout) {
+        Ok(v) => v,
+        Err(_) => return vec![],
+    };
+
+    let streams = json["streams"].as_array().cloned().unwrap_or_default();
+    let mut result = Vec::new();
+
+    for (sub_idx, s) in streams.iter().enumerate() {
+        let codec = s["codec_name"].as_str().unwrap_or("").to_string();
+        if !TEXT_SUB_CODECS.contains(&codec.as_str()) {
+            continue; // skip image-based (dvd_subtitle, hdmv_pgs_subtitle, etc.)
+        }
+        let language = s["tags"]["language"].as_str().unwrap_or("und").to_string();
+        let title = s["tags"]["title"].as_str().unwrap_or("").to_string();
+        result.push(SubtitleStream {
+            sub_index: sub_idx as u32,
+            codec,
+            language,
+            title,
+        });
+    }
+
+    result
+}
+
+/// Extract subtitle stream `sub_index` from `src` to `dst` as SRT.
+/// Returns Err if extraction fails (e.g. image-based codec, corrupt stream).
+pub async fn extract_subtitle_to_srt(src: &Path, sub_index: u32, dst: &Path) -> AppResult<()> {
+    let ffmpeg = find_bin("ffmpeg")
+        .ok_or_else(|| AppError::Config("ffmpeg not found".into()))?;
+
+    let map_arg = format!("0:s:{sub_index}");
+    let out = Command::new(&ffmpeg)
+        .arg("-i").arg(src)
+        .args(["-map", &map_arg, "-c:s", "srt", "-y"])
+        .arg(dst)
+        .output()
+        .await
+        .map_err(AppError::Io)?;
+
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(AppError::Config(format!("subtitle extraction failed: {stderr}")));
+    }
+    Ok(())
 }
 
 /// Probe media duration using ffprobe. Returns 0 on failure (non-fatal).
