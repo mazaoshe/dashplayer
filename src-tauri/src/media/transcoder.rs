@@ -128,6 +128,29 @@ pub async fn probe_duration_ms(file: &Path) -> i64 {
         .unwrap_or(0)
 }
 
+/// Extract a single JPEG frame at `seek_ms` into `dst`.
+/// Falls back gracefully — caller ignores errors.
+pub async fn generate_thumbnail(src: &Path, dst: &Path, seek_ms: i64) -> AppResult<()> {
+    let ffmpeg = find_bin("ffmpeg")
+        .ok_or_else(|| AppError::Config("ffmpeg not found".into()))?;
+
+    let seek_secs = (seek_ms as f64 / 1000.0).to_string();
+    let out = Command::new(&ffmpeg)
+        .args(["-ss", &seek_secs])
+        .arg("-i").arg(src)
+        .args(["-vframes", "1", "-vf", "scale=320:-2", "-q:v", "4", "-y"])
+        .arg(dst)
+        .output()
+        .await
+        .map_err(AppError::Io)?;
+
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(AppError::Config(format!("thumbnail failed: {stderr}")));
+    }
+    Ok(())
+}
+
 /// Remux `src` into `dst` (MP4 container, stream copy — no re-encode).
 /// Fast even for large files; preserves all audio/video quality.
 pub async fn remux_to_mp4(src: &Path, dst: &Path) -> AppResult<()> {

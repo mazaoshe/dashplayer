@@ -22,13 +22,15 @@ fn row_to_video(row: &rusqlite::Row<'_>) -> rusqlite::Result<Video> {
         last_position_ms: row.get(6)?,
         progress:         row.get(7)?,
         transcoded_path:  row.get(8)?,
-        created_at:       row.get(9)?,
-        updated_at:       row.get(10)?,
+        thumbnail_path:   row.get(9)?,
+        created_at:       row.get(10)?,
+        updated_at:       row.get(11)?,
     })
 }
 
 const VIDEO_COLS: &str = "id, file_path, file_name, duration_ms, file_size, media_type,
-                           last_position_ms, progress, transcoded_path, created_at, updated_at";
+                           last_position_ms, progress, transcoded_path, thumbnail_path,
+                           created_at, updated_at";
 
 // ── Videos ───────────────────────────────────────────────
 
@@ -56,10 +58,11 @@ pub fn update_video_media_info(
     video_id: &str,
     duration_ms: i64,
     transcoded_path: Option<&str>,
+    thumbnail_path: Option<&str>,
 ) -> AppResult<()> {
     conn.execute(
-        "UPDATE videos SET duration_ms = ?1, transcoded_path = ?2, updated_at = ?3 WHERE id = ?4",
-        params![duration_ms, transcoded_path, now_iso(), video_id],
+        "UPDATE videos SET duration_ms = ?1, transcoded_path = ?2, thumbnail_path = ?3, updated_at = ?4 WHERE id = ?5",
+        params![duration_ms, transcoded_path, thumbnail_path, now_iso(), video_id],
     )?;
     Ok(())
 }

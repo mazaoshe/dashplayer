@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@/lib/invoke";
 import { usePlayerStore } from "@/stores/playerStore";
@@ -42,27 +43,27 @@ function mergeVideo(prev: IVideo[], video: IVideo): IVideo[] {
   return [video, ...prev];
 }
 
-function VideoThumbnail({ fileName, duration }: { fileName: string; duration: string }) {
+function VideoThumbnail({ fileName, thumbnailPath, duration }: { fileName: string; thumbnailPath: string | null; duration: string }) {
   const ext = fileName.split(".").pop()?.toUpperCase() ?? "MP4";
+  const imgSrc = thumbnailPath ? convertFileSrc(thumbnailPath) : null;
   return (
     <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: "10px 10px 0 0", overflow: "hidden", background: "var(--bg-surface)" }}>
-      {/* placeholder */}
-      <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" style={{ color: "var(--text-tertiary)", opacity: 0.35 }}>
-          <polygon points="5 3 19 12 5 21 5 3" />
-        </svg>
-        <span style={{ fontSize: 9, color: "var(--text-tertiary)", opacity: 0.35, letterSpacing: 1 }}>{ext}</span>
-      </div>
-      {/* duration badge */}
+      {imgSrc ? (
+        <img src={imgSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      ) : (
+        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" style={{ color: "var(--text-tertiary)", opacity: 0.35 }}>
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <span style={{ fontSize: 9, color: "var(--text-tertiary)", opacity: 0.35, letterSpacing: 1 }}>{ext}</span>
+        </div>
+      )}
       {duration !== "--:--" && (
         <span style={{
           position: "absolute", bottom: 6, right: 8,
-          fontSize: 11, fontWeight: 500,
-          color: "#fff",
-          background: "rgba(0,0,0,0.6)",
-          borderRadius: 4,
-          padding: "1px 5px",
-          backdropFilter: "blur(4px)",
+          fontSize: 11, fontWeight: 500, color: "#fff",
+          background: "rgba(0,0,0,0.6)", borderRadius: 4,
+          padding: "1px 5px", backdropFilter: "blur(4px)",
         }}>
           {duration}
         </span>
@@ -250,7 +251,7 @@ export function HomePage() {
                     onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border)"; }}
                   >
                     {/* Thumbnail */}
-                    <VideoThumbnail fileName={v.file_name} duration={formatDuration(v.duration_ms)} />
+                    <VideoThumbnail fileName={v.file_name} thumbnailPath={v.thumbnail_path} duration={formatDuration(v.duration_ms)} />
 
                     {/* Progress bar — flush below thumbnail */}
                     <div style={{ height: 3, background: "var(--bg-surface)" }}>

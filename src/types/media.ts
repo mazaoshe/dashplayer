@@ -26,6 +26,7 @@ export interface IVideo {
   last_position_ms: number;
   progress: number;
   transcoded_path: string | null;
+  thumbnail_path: string | null;
   created_at: string;
   updated_at: string;
 }

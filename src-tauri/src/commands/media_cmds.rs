@@ -42,10 +42,27 @@ async fn finalize_video(
         None
     };
 
-    // Persist duration + transcoded path
+    // Generate thumbnail (10% into the video, min 5s)
+    let thumb_dst = cache_dir.join(format!("{}.jpg", video.id));
+    let thumbnail_path = if thumb_dst.exists() {
+        Some(thumb_dst.to_string_lossy().into_owned())
+    } else {
+        let seek_ms = if duration_ms > 0 { (duration_ms / 10).max(5000) } else { 10_000 };
+        let src_for_thumb = if transcoded_path.is_some() {
+            cache_dir.join(format!("{}.mp4", video.id))
+        } else {
+            file_path.clone()
+        };
+        match transcoder::generate_thumbnail(&src_for_thumb, &thumb_dst, seek_ms).await {
+            Ok(_) => Some(thumb_dst.to_string_lossy().into_owned()),
+            Err(e) => { eprintln!("[thumbnail] failed for {}: {e}", video.file_path); None }
+        }
+    };
+
+    // Persist duration + transcoded path + thumbnail
     {
         let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
-        queries::update_video_media_info(&conn, &video.id, duration_ms, transcoded_path.as_deref())?;
+        queries::update_video_media_info(&conn, &video.id, duration_ms, transcoded_path.as_deref(), thumbnail_path.as_deref())?;
     }
 
     // Extract embedded subtitles. The existence check and insert happen inside the
