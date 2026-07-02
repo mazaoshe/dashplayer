@@ -409,10 +409,13 @@ function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElemen
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed);
   const [muted, setMuted] = useState(false);
   const [hovering, setHovering] = useState(false);
+  // dragPct: local preview position while dragging; null = not dragging
+  const [dragPct, setDragPct] = useState<number | null>(null);
   const seekBarRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
 
-  const pct = durationMs > 0 ? Math.min(currentTimeMs / durationMs, 1) : 0;
+  const playPct = durationMs > 0 ? Math.min(currentTimeMs / durationMs, 1) : 0;
+  const displayPct = dragPct ?? playPct;
 
   const togglePlay = () => {
     const v = videoRef.current;
@@ -427,27 +430,40 @@ function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElemen
     setMuted(v.muted);
   };
 
-  const seekTo = useCallback((clientX: number) => {
+  const ratioFromMouse = (clientX: number) => {
     const bar = seekBarRef.current;
-    const v = videoRef.current;
-    if (!bar || !v || durationMs === 0) return;
+    if (!bar) return 0;
     const rect = bar.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    v.currentTime = ratio * durationMs / 1000;
-  }, [durationMs, videoRef]);
+    return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  };
 
   const onSeekMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
     isDragging.current = true;
-    seekTo(e.clientX);
+    setDragPct(ratioFromMouse(e.clientX));
   };
 
   useEffect(() => {
-    const onMove = (e: MouseEvent) => { if (isDragging.current) seekTo(e.clientX); };
-    const onUp = (e: MouseEvent) => { if (isDragging.current) { seekTo(e.clientX); isDragging.current = false; } };
+    const onMove = (e: MouseEvent) => {
+      if (!isDragging.current) return;
+      setDragPct(ratioFromMouse(e.clientX));
+    };
+    const onUp = (e: MouseEvent) => {
+      if (!isDragging.current) return;
+      const ratio = ratioFromMouse(e.clientX);
+      // Only seek on release — prevents subtitle sync from thrashing during drag
+      const v = videoRef.current;
+      if (v && durationMs > 0) v.currentTime = ratio * durationMs / 1000;
+      isDragging.current = false;
+      setDragPct(null);
+    };
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", onUp);
-    return () => { document.removeEventListener("mousemove", onMove); document.removeEventListener("mouseup", onUp); };
-  }, [seekTo]);
+    return () => {
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+    };
+  }, [durationMs, videoRef]);
 
   return (
     <div style={{
@@ -462,7 +478,7 @@ function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElemen
 
       {/* Time */}
       <span style={{ fontSize: 11, color: "#888", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
-        {formatPosition(currentTimeMs)} / {formatPosition(durationMs)}
+        {formatPosition(dragPct !== null ? dragPct * durationMs : currentTimeMs)} / {formatPosition(durationMs)}
       </span>
 
       {/* Seek bar */}
@@ -470,14 +486,16 @@ function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElemen
         ref={seekBarRef}
         onMouseDown={onSeekMouseDown}
         onMouseEnter={() => setHovering(true)}
-        onMouseLeave={() => setHovering(false)}
-        style={{ flex: 1, height: hovering ? 5 : 3, cursor: "pointer", borderRadius: 9999,
-          background: "rgba(255,255,255,0.12)", position: "relative", transition: "height 0.15s" }}
+        onMouseLeave={() => { if (!isDragging.current) setHovering(false); }}
+        style={{ flex: 1, height: (hovering || dragPct !== null) ? 5 : 3, cursor: "pointer",
+          borderRadius: 9999, background: "rgba(255,255,255,0.12)", position: "relative",
+          transition: dragPct !== null ? "none" : "height 0.15s" }}
       >
-        <div style={{ width: `${pct * 100}%`, height: "100%", borderRadius: 9999, background: "rgba(255,255,255,0.75)" }} />
-        {hovering && (
+        <div style={{ width: `${displayPct * 100}%`, height: "100%", borderRadius: 9999,
+          background: dragPct !== null ? "#fff" : "rgba(255,255,255,0.75)" }} />
+        {(hovering || dragPct !== null) && (
           <div style={{
-            position: "absolute", top: "50%", left: `${pct * 100}%`,
+            position: "absolute", top: "50%", left: `${displayPct * 100}%`,
             transform: "translate(-50%, -50%)",
             width: 11, height: 11, borderRadius: "50%", background: "#fff",
           }} />
