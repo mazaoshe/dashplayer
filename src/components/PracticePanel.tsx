@@ -176,7 +176,7 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
     padding: "14px 16px",
     background: "#0a0a16",
     flexShrink: 0,
-    minHeight: 72,
+    minHeight: 96,
   };
 
   // ── Model not ready ──────────────────────────────────────────────────────
@@ -218,37 +218,14 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
 
   return (
     <div style={strip}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        {/* Mic + waveform */}
-        <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={state === "recording" ? "#ef4444" : "#818cf8"} strokeWidth="2">
-            <rect x="9" y="2" width="6" height="11" rx="3" />
-            <path d="M5 10a7 7 0 0 0 14 0" />
-            <line x1="12" y1="19" x2="12" y2="23" />
-            <line x1="8" y1="23" x2="16" y2="23" />
-          </svg>
-          {state === "recording" && (
-            <div style={{ display: "flex", alignItems: "center", gap: 2, height: 18 }}>
-              {[0.1, 0.25, 0, 0.35, 0.15].map((delay, i) => (
-                <div key={i} style={{
-                  width: 3, borderRadius: 2,
-                  background: "#ef4444",
-                  animation: `wavePulse 0.55s ease-in-out ${delay}s infinite alternate`,
-                }} />
-              ))}
-            </div>
-          )}
-          {state === "processing" && (
-            <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#f59e0b" }} />
-          )}
-        </div>
-
-        {/* Content */}
-        <div style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.5 }}>
-          {state === "processing" && <span style={{ color: "#888" }}>识别中…</span>}
-          {state === "recording" && <span style={{ color: "#ccc" }}>{practiceItem.text}</span>}
+      {/* Row 1: text + action buttons */}
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 10 }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.6, color: "#ccc" }}>
+          {state === "processing" && <span style={{ color: "#818cf8" }}>识别中…</span>}
           {state === "error" && <span style={{ color: "#ef4444" }}>{errorMsg}</span>}
-          {state === "idle" && !result && <span style={{ color: "#ccc" }}>{practiceItem.text}</span>}
+          {(state === "recording" || (state === "idle" && !result)) && (
+            <span>{practiceItem.text}</span>
+          )}
           {result && (
             <span style={{ display: "flex", flexWrap: "wrap", gap: "0 4px" }}>
               {result.words.length > 0
@@ -260,22 +237,51 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
             </span>
           )}
         </div>
-
-        {/* Controls */}
         <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
           {result && result.words.length > 0 && (
-            <span style={{ fontSize: 12, fontWeight: 700, color: accuracyColor, minWidth: 32, textAlign: "right" }}>
-              {result.accuracy}%
-            </span>
-          )}
-          {state === "recording" && (
-            <button onClick={stop} style={btn("#ef4444")} title="停止录音">■</button>
+            <span style={{ fontSize: 12, fontWeight: 700, color: accuracyColor }}>{result.accuracy}%</span>
           )}
           {result && (
-            <button onClick={handleRetry} style={btn("rgba(255,255,255,0.08)", "#aaa")} title="再试">↺</button>
+            <button onClick={handleRetry} style={btn("rgba(129,140,248,0.12)", "#818cf8")} title="再试">↺</button>
           )}
-          <button onClick={handleExit} style={btn("transparent", "#444")} title="退出跟读 (P)">×</button>
+          <button onClick={handleExit} style={btn("transparent", "#555")} title="退出 (P)">×</button>
         </div>
+      </div>
+
+      {/* Row 2: mic icon + waveform */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#818cf8" strokeWidth="2">
+          <rect x="9" y="2" width="6" height="11" rx="3" />
+          <path d="M5 10a7 7 0 0 0 14 0" />
+          <line x1="12" y1="19" x2="12" y2="23" />
+          <line x1="8" y1="23" x2="16" y2="23" />
+        </svg>
+        {state === "recording" && (
+          <div style={{ display: "flex", alignItems: "center", gap: 3, height: 22 }}>
+            {[0.1, 0.3, 0, 0.2, 0.4, 0.15, 0.35].map((delay, i) => (
+              <div key={i} style={{
+                width: 3, borderRadius: 2, background: "#818cf8",
+                animation: `wavePulse 0.6s ease-in-out ${delay}s infinite alternate`,
+              }} />
+            ))}
+          </div>
+        )}
+        {state === "processing" && (
+          <div style={{ display: "flex", alignItems: "center", gap: 3, height: 22 }}>
+            {[0, 0.2, 0.1].map((delay, i) => (
+              <div key={i} style={{
+                width: 3, borderRadius: 2, background: "#818cf8", opacity: 0.4,
+                animation: `wavePulse 0.9s ease-in-out ${delay}s infinite alternate`,
+              }} />
+            ))}
+          </div>
+        )}
+        {state === "idle" && !result && (
+          <span style={{ fontSize: 11, color: "#444" }}>P 键停止录音 · Esc 退出</span>
+        )}
+        {state === "recording" && (
+          <span style={{ fontSize: 11, color: "#818cf8", opacity: 0.7, marginLeft: 4 }}>录音中…</span>
+        )}
       </div>
     </div>
   );
