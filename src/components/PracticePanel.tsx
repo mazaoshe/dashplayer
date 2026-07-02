@@ -218,11 +218,29 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
   return (
     <div style={strip}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        {/* Status indicator */}
-        <div style={{
-          width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
-          background: state === "recording" ? "#ef4444" : state === "processing" ? "#f59e0b" : "#818cf8",
-        }} />
+        {/* Mic + waveform */}
+        <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={state === "recording" ? "#ef4444" : "#818cf8"} strokeWidth="2">
+            <rect x="9" y="2" width="6" height="11" rx="3" />
+            <path d="M5 10a7 7 0 0 0 14 0" />
+            <line x1="12" y1="19" x2="12" y2="23" />
+            <line x1="8" y1="23" x2="16" y2="23" />
+          </svg>
+          {state === "recording" && (
+            <div style={{ display: "flex", alignItems: "center", gap: 2, height: 18 }}>
+              {[0.1, 0.25, 0, 0.35, 0.15].map((delay, i) => (
+                <div key={i} style={{
+                  width: 3, borderRadius: 2,
+                  background: "#ef4444",
+                  animation: `wavePulse 0.55s ease-in-out ${delay}s infinite alternate`,
+                }} />
+              ))}
+            </div>
+          )}
+          {state === "processing" && (
+            <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#f59e0b" }} />
+          )}
+        </div>
 
         {/* Content */}
         <div style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.5 }}>

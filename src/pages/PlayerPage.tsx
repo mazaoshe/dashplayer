@@ -278,10 +278,37 @@ export function PlayerPage() {
         <span className="text-sm truncate flex-1" style={{ color: "var(--text-secondary)" }}>
           {currentVideo.file_name}
         </span>
-        {/* Keyboard shortcut hint */}
-        <span className="text-xs flex-shrink-0" style={{ color: "var(--text-tertiary)" }}>
-          空格 暂停 · ←/→ 上下句 · ↓ 重复 · R 循环 · P 跟读 · E/C/B 字幕 · T 主题
-        </span>
+        {/* Keyboard shortcut hints */}
+        <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
+          {[
+            { keys: ["空格"], label: "暂停" },
+            { keys: ["←", "→"], label: "上下句" },
+            { keys: ["↓"], label: "重复" },
+            { keys: ["R"], label: "循环" },
+            { keys: ["P"], label: "跟读" },
+            { keys: ["E","C","B"], label: "字幕" },
+            { keys: ["T"], label: "主题" },
+          ].map(({ keys, label }) => (
+            <span key={label} className="flex items-center gap-1" style={{ fontSize: 11, color: "var(--text-tertiary)" }}>
+              {keys.map((k) => (
+                <kbd key={k} style={{
+                  display: "inline-block",
+                  padding: "1px 5px",
+                  borderRadius: 4,
+                  fontSize: 10,
+                  fontFamily: "inherit",
+                  background: "var(--bg-surface)",
+                  border: "1px solid var(--border)",
+                  color: "var(--text-secondary)",
+                  lineHeight: "1.6",
+                }}>
+                  {k}
+                </kbd>
+              ))}
+              <span style={{ color: "var(--text-tertiary)", opacity: 0.7 }}>{label}</span>
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* Main: video + subtitle panel */}

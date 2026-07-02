@@ -2,10 +2,16 @@ import { useRef, useEffect, useCallback } from "react";
 import { useSubtitleStore } from "@/stores/subtitleStore";
 import type { ISubtitleItem } from "@/types/media";
 
-// Only render items within this many slots of the active cue.
-// Keeps DOM small regardless of total subtitle count.
 const HALF_WIN = 40;
-const ITEM_H_EST = 40; // px, estimated height per item for spacers
+const ITEM_H_EST = 40;
+
+function formatMs(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  if (h > 0) return `${h}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
 
 interface Props {
   onCueClick?: (item: ISubtitleItem) => void;
@@ -100,32 +106,41 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
             <div
               key={item.id}
               ref={isActive ? activeRef : undefined}
-              className="px-4 py-1 text-sm leading-relaxed transition-colors duration-100 group relative"
+              className="px-3 py-1.5 text-sm leading-relaxed transition-colors duration-100 group relative"
               onClick={() => onCueClick?.(item)}
               onContextMenu={makeContextMenu(item.text)}
               style={{
                 cursor: onCueClick ? "pointer" : "default",
                 color: isActive ? "var(--text-primary)" : "var(--text-tertiary)",
                 background: isLooped
-                  ? "rgba(94,106,210,0.12)"
+                  ? "rgba(94,106,210,0.14)"
                   : isActive
-                  ? "var(--bg-surface)"
+                  ? "rgba(94,106,210,0.08)"
                   : "transparent",
-                borderLeft: isLooped
+                borderLeft: (isLooped || isActive)
                   ? "3px solid var(--accent)"
-                  : isActive
-                  ? "3px solid var(--text-secondary)"
                   : "3px solid transparent",
               }}
             >
+              {/* Timestamp */}
+              <span style={{
+                display: "inline-block", fontSize: 10, marginRight: 6, marginBottom: 1,
+                color: isActive ? "var(--accent)" : "var(--text-tertiary)",
+                opacity: isActive ? 0.9 : 0.5,
+                fontVariantNumeric: "tabular-nums",
+                verticalAlign: "middle",
+              }}>
+                {formatMs(item.start_ms)}
+              </span>
+
               {displayMode === "cn" && !item.translation ? (
                 <span style={{ opacity: 0.35 }}>{item.text}</span>
               ) : (
                 <>
-                  {showEn && <span className="pr-6">{item.text}</span>}
+                  {showEn && <span className="pr-8">{item.text}</span>}
                   {showCn && (
                     <span
-                      className="block text-xs mt-0.5"
+                      className="block text-xs mt-0.5 pl-8"
                       style={{ color: isActive ? "var(--text-secondary)" : "var(--text-tertiary)" }}
                     >
                       {item.translation}
@@ -133,25 +148,18 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
                   )}
                 </>
               )}
-              {/* Action buttons: visible on row hover */}
+
+              {/* Action buttons */}
               {(onPractice || onBookmark) && (
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
                   {onBookmark && (
-                    <button
-                      style={hoverBtn}
-                      onClick={(e) => { e.stopPropagation(); onBookmark(item); }}
-                      title="收藏句子"
-                    >
-                      🔖
+                    <button style={hoverBtn} onClick={(e) => { e.stopPropagation(); onBookmark(item); }} title="收藏句子">
+                      <BookmarkIcon />
                     </button>
                   )}
                   {onPractice && (
-                    <button
-                      style={hoverBtn}
-                      onClick={(e) => { e.stopPropagation(); onPractice(item); }}
-                      title="跟读练习 (P)"
-                    >
-                      🎤
+                    <button style={hoverBtn} onClick={(e) => { e.stopPropagation(); onPractice(item); }} title="跟读 (P)">
+                      <MicIcon />
                     </button>
                   )}
                 </div>
@@ -170,9 +178,29 @@ const hoverBtn: React.CSSProperties = {
   background: "var(--accent)",
   border: "none",
   borderRadius: 4,
-  padding: "2px 5px",
+  padding: "3px 5px",
   cursor: "pointer",
-  fontSize: 12,
   color: "#fff",
-  lineHeight: 1.5,
+  lineHeight: 1,
+  display: "flex",
+  alignItems: "center",
 };
+
+function BookmarkIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
+function MicIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+      <rect x="9" y="2" width="6" height="11" rx="3" />
+      <path d="M5 10a7 7 0 0 0 14 0" />
+      <line x1="12" y1="19" x2="12" y2="23" />
+      <line x1="8" y1="23" x2="16" y2="23" />
+    </svg>
+  );
+}
