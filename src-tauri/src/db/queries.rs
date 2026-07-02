@@ -254,7 +254,8 @@ fn row_to_word_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<super::models:
         translation: row.get(3)?,
         context:     row.get(4)?,
         video_name:  row.get(5)?,
-        created_at:  row.get(6)?,
+        position_ms: row.get(6)?,
+        created_at:  row.get(7)?,
     })
 }
 
@@ -265,17 +266,19 @@ pub fn upsert_word_entry(
     translation: &str,
     context: &str,
     video_name: &str,
+    position_ms: i64,
 ) -> AppResult<()> {
     conn.execute(
-        "INSERT INTO word_book (word, phonetic, translation, context, video_name, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+        "INSERT INTO word_book (word, phonetic, translation, context, video_name, position_ms, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
          ON CONFLICT(word) DO UPDATE SET
              phonetic    = excluded.phonetic,
              translation = excluded.translation,
              context     = excluded.context,
              video_name  = excluded.video_name,
+             position_ms = excluded.position_ms,
              created_at  = excluded.created_at",
-        params![word, phonetic, translation, context, video_name, now_iso()],
+        params![word, phonetic, translation, context, video_name, position_ms, now_iso()],
     )?;
     Ok(())
 }
@@ -296,7 +299,7 @@ pub fn is_word_saved(conn: &Connection, word: &str) -> AppResult<bool> {
 
 pub fn get_all_word_entries(conn: &Connection) -> AppResult<Vec<super::models::WordEntry>> {
     let mut stmt = conn.prepare(
-        "SELECT id, word, phonetic, translation, context, video_name, created_at
+        "SELECT id, word, phonetic, translation, context, video_name, position_ms, created_at
          FROM word_book ORDER BY created_at DESC",
     )?;
     let entries = stmt

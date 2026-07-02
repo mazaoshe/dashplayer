@@ -9,13 +9,29 @@ interface WordEntry {
   translation: string;
   context: string;
   video_name: string;
+  position_ms: number;
   created_at: string;
 }
 
 interface WordBookExport { tsv: string; count: number }
 
-function firstLine(translation: string): string {
-  return translation.split("\n").find((l) => l.trim()) ?? translation;
+function formatMs(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  if (h > 0) return `${h}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function parseTranslation(raw: string) {
+  return raw
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const m = line.match(/^([a-z]+\.)\s*(.+)$/);
+      return m ? { pos: m[1], def: m[2] } : { pos: "", def: line };
+    });
 }
 
 export function WordBookPage() {
@@ -41,7 +57,7 @@ export function WordBookPage() {
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
-      <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="max-w-3xl mx-auto px-6 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
@@ -82,57 +98,91 @@ export function WordBookPage() {
             <p className="text-sm">在播放器中右键单词，点击 ☆ 即可收藏</p>
           </div>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {words.map((e) => (
-              <li
-                key={e.id}
-                className="group rounded-lg px-4 py-3 flex gap-4 items-start"
-                style={{ background: "var(--bg-panel)" }}
-              >
-                {/* Word + phonetic */}
-                <div style={{ minWidth: 120 }}>
-                  <span style={{ fontWeight: 700, fontSize: 15 }}>{e.word}</span>
-                  {e.phonetic && (
-                    <span style={{ fontSize: 14, color: "var(--text-tertiary)", marginLeft: 6, fontFamily: "monospace" }}>
-                      /{e.phonetic}/
-                    </span>
-                  )}
-                </div>
-
-                {/* Translation + context */}
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-                    {firstLine(e.translation) || "—"}
-                  </p>
-                  {e.context && (
-                    <p className="text-xs mt-1 truncate" style={{ color: "var(--text-tertiary)" }}>
-                      {e.context}
-                    </p>
-                  )}
-                  {e.video_name && (
-                    <p className="text-xs mt-0.5" style={{ color: "var(--text-tertiary)", opacity: 0.6 }}>
-                      {e.video_name}
-                    </p>
-                  )}
-                </div>
-
-                {/* Remove button */}
-                <button
-                  onClick={() => handleRemove(e.word)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
-                  style={{
-                    background: "none", border: "none",
-                    color: "var(--text-tertiary)", cursor: "pointer", fontSize: 18, lineHeight: 1,
-                  }}
-                  title="移除"
-                >
-                  ×
-                </button>
-              </li>
+              <WordCard key={e.id} entry={e} onRemove={handleRemove} />
             ))}
           </ul>
         )}
       </div>
     </div>
+  );
+}
+
+function WordCard({ entry: e, onRemove }: { entry: WordEntry; onRemove: (word: string) => void }) {
+  const lines = parseTranslation(e.translation);
+
+  return (
+    <li
+      className="group rounded-xl"
+      style={{ background: "var(--bg-panel)", padding: "14px 16px" }}
+    >
+      {/* Row 1: word + phonetic + remove button */}
+      <div className="flex items-baseline gap-2 mb-2">
+        <span style={{ fontWeight: 700, fontSize: 17, color: "var(--text-primary)", letterSpacing: 0.3 }}>
+          {e.word}
+        </span>
+        {e.phonetic && (
+          <span style={{ fontSize: 13, color: "var(--text-tertiary)", fontFamily: "monospace" }}>
+            /{e.phonetic}/
+          </span>
+        )}
+        <button
+          onClick={() => onRemove(e.word)}
+          className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto flex-shrink-0"
+          style={{
+            background: "none", border: "none",
+            color: "var(--text-tertiary)", cursor: "pointer",
+            fontSize: 18, lineHeight: 1, padding: "0 2px",
+          }}
+          title="移除"
+        >
+          ×
+        </button>
+      </div>
+
+      {/* Row 2: definitions */}
+      {lines.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 3, marginBottom: 8 }}>
+          {lines.map((l, i) => (
+            <div key={i} style={{ display: "flex", gap: 6, alignItems: "baseline", fontSize: 14 }}>
+              {l.pos && (
+                <span style={{
+                  flexShrink: 0, fontSize: 12, fontWeight: 600,
+                  padding: "1px 5px", borderRadius: 4,
+                  background: "rgba(94,106,210,0.2)", color: "#818cf8",
+                }}>
+                  {l.pos}
+                </span>
+              )}
+              <span style={{ color: "var(--text-primary)", lineHeight: 1.5 }}>{l.def}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Row 3: context sentence */}
+      {e.context && (
+        <p style={{
+          fontSize: 13, color: "var(--text-secondary)",
+          fontStyle: "italic", lineHeight: 1.55,
+          borderLeft: "2px solid rgba(129,140,248,0.35)",
+          paddingLeft: 10, marginBottom: 8,
+        }}>
+          "{e.context}"
+        </p>
+      )}
+
+      {/* Row 4: source */}
+      {(e.video_name || e.position_ms > 0) && (
+        <p style={{ fontSize: 12, color: "var(--text-tertiary)", display: "flex", alignItems: "center", gap: 5 }}>
+          {e.video_name && <span>{e.video_name}</span>}
+          {e.video_name && e.position_ms > 0 && (
+            <span style={{ opacity: 0.5 }}>·</span>
+          )}
+          {e.position_ms > 0 && <span>{formatMs(e.position_ms)}</span>}
+        </p>
+      )}
+    </li>
   );
 }

@@ -312,22 +312,37 @@ export function HomePage() {
         {/* Dict setup hint */}
         {!hasDict && (
           <div
-            className="mt-6 rounded-xl px-4 py-3 text-sm flex items-center gap-3"
-            style={{ background: "var(--bg-panel)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
+            className="mt-6 rounded-xl px-4 py-4 text-sm"
+            style={{ background: "var(--bg-panel)", border: "1px solid var(--border)" }}
           >
-            <span style={{ fontSize: 18 }}>📖</span>
-            <span>
-              {importingDict ? (
-                <span style={{ color: "var(--accent)" }}>词典导入中…</span>
-              ) : (
-                <>
-                  拖入 <strong>ecdict.db</strong> 以启用查词。下载：
-                  <a href="https://github.com/skywind3000/ECDICT/releases" target="_blank" rel="noreferrer" style={{ color: "var(--accent)", marginLeft: 4 }}>
-                    ECDICT Releases
-                  </a>
-                </>
-              )}
-            </span>
+            {importingDict ? (
+              <p style={{ color: "var(--accent)" }}>词典导入中，请稍候…</p>
+            ) : (
+              <>
+                <p style={{ fontWeight: 600, color: "var(--text-primary)", marginBottom: 10 }}>
+                  📖 启用右键查词需要导入词典
+                </p>
+                <ol style={{ color: "var(--text-secondary)", lineHeight: 2, paddingLeft: 18, margin: 0 }}>
+                  <li>
+                    前往{" "}
+                    <a
+                      href="https://github.com/skywind3000/ECDICT/releases"
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ color: "var(--accent)" }}
+                    >
+                      ECDICT Releases
+                    </a>
+                    ，下载最新的{" "}
+                    <code style={{ background: "rgba(255,255,255,0.08)", padding: "1px 5px", borderRadius: 4, fontSize: 12 }}>
+                      ecdict-sqlite-*.zip
+                    </code>
+                  </li>
+                  <li>解压 zip，得到 <code style={{ background: "rgba(255,255,255,0.08)", padding: "1px 5px", borderRadius: 4, fontSize: 12 }}>ecdict.db</code></li>
+                  <li>将 <code style={{ background: "rgba(255,255,255,0.08)", padding: "1px 5px", borderRadius: 4, fontSize: 12 }}>ecdict.db</code> 拖入此窗口即可</li>
+                </ol>
+              </>
+            )}
           </div>
         )}
       </div>

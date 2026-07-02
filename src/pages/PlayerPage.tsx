@@ -258,6 +258,7 @@ export function PlayerPage() {
           anchor={dictPopup.anchor}
           context={dictPopup.context}
           videoName={currentVideo?.file_name ?? ""}
+          positionMs={currentTimeMs}
           onClose={() => setDictPopup(null)}
         />
       )}
@@ -407,7 +408,9 @@ function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElemen
   const currentTimeMs = usePlayerStore((s) => s.currentTimeMs);
   const durationMs = usePlayerStore((s) => s.durationMs);
   const playbackSpeed = usePlayerStore((s) => s.playbackSpeed);
-  const [muted, setMuted] = useState(false);
+  const [volume, setVolume] = useState(1);
+  const [lastVolume, setLastVolume] = useState(1);
+  const [volHovering, setVolHovering] = useState(false);
   const [hovering, setHovering] = useState(false);
   // dragPct: local preview position while dragging; null = not dragging
   const [dragPct, setDragPct] = useState<number | null>(null);
@@ -426,8 +429,22 @@ function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElemen
   const toggleMute = () => {
     const v = videoRef.current;
     if (!v) return;
-    v.muted = !v.muted;
-    setMuted(v.muted);
+    if (volume > 0) {
+      setLastVolume(volume);
+      setVolume(0);
+      v.volume = 0;
+    } else {
+      const restore = lastVolume > 0 ? lastVolume : 1;
+      setVolume(restore);
+      v.volume = restore;
+    }
+  };
+
+  const onVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = parseFloat(e.target.value);
+    setVolume(val);
+    if (videoRef.current) videoRef.current.volume = val;
+    if (val > 0) setLastVolume(val);
   };
 
   const ratioFromMouse = (clientX: number) => {
@@ -508,9 +525,24 @@ function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElemen
       )}
 
       {/* Volume */}
-      <button onClick={toggleMute} style={ctrlBtn}>
-        {muted ? <MuteIcon /> : <VolumeIcon />}
-      </button>
+      <div
+        style={{ display: "flex", alignItems: "center", gap: 4 }}
+        onMouseEnter={() => setVolHovering(true)}
+        onMouseLeave={() => setVolHovering(false)}
+      >
+        <button onClick={toggleMute} style={ctrlBtn}>
+          {volume === 0 ? <MuteIcon /> : <VolumeIcon />}
+        </button>
+        <div style={{ width: volHovering ? 72 : 0, overflow: "hidden", transition: "width 0.18s ease" }}>
+          <input
+            type="range"
+            min={0} max={1} step={0.02}
+            value={volume}
+            onChange={onVolumeChange}
+            style={{ width: 72, accentColor: "#818cf8", cursor: "pointer", display: "block" }}
+          />
+        </div>
+      </div>
     </div>
   );
 }

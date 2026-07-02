@@ -18,9 +18,10 @@ pub async fn save_word(
     translation: String,
     context: String,
     video_name: String,
+    position_ms: i64,
 ) -> AppResult<()> {
     let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
-    queries::upsert_word_entry(&conn, &word, &phonetic, &translation, &context, &video_name)
+    queries::upsert_word_entry(&conn, &word, &phonetic, &translation, &context, &video_name, position_ms)
 }
 
 #[tauri::command]

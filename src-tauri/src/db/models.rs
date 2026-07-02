@@ -46,6 +46,7 @@ pub struct WordEntry {
     pub translation: String,
     pub context: String,
     pub video_name: String,
+    pub position_ms: i64,
     pub created_at: String,
 }
 

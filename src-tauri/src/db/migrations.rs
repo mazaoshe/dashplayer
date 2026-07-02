@@ -19,6 +19,9 @@ pub fn run_migrations(conn: &Connection) -> AppResult<()> {
     if version < 5 {
         migration_v5(conn)?;
     }
+    if version < 6 {
+        migration_v6(conn)?;
+    }
 
     Ok(())
 }
@@ -100,6 +103,14 @@ fn migration_v5(conn: &Connection) -> AppResult<()> {
     conn.execute_batch("
         ALTER TABLE videos ADD COLUMN thumbnail_path TEXT;
         PRAGMA user_version = 5;
+    ")?;
+    Ok(())
+}
+
+fn migration_v6(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch("
+        ALTER TABLE word_book ADD COLUMN position_ms INTEGER NOT NULL DEFAULT 0;
+        PRAGMA user_version = 6;
     ")?;
     Ok(())
 }

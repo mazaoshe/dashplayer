@@ -7,6 +7,7 @@ interface Props {
   anchor: { x: number; y: number };
   context?: string;
   videoName?: string;
+  positionMs?: number;
   onClose: () => void;
 }
 
@@ -35,7 +36,7 @@ const POPUP_W = 288;
 const POPUP_H_EST = 160;
 const GAP = 10;
 
-export function DictPopup({ entry, anchor, context = "", videoName = "", onClose }: Props) {
+export function DictPopup({ entry, anchor, context = "", videoName = "", positionMs = 0, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [saved, setSaved] = useState(false);
 
@@ -58,6 +59,13 @@ export function DictPopup({ entry, anchor, context = "", videoName = "", onClose
     };
   }, [onClose]);
 
+  const speak = () => {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(entry.word);
+    u.lang = "en-US";
+    window.speechSynthesis.speak(u);
+  };
+
   const toggleSave = async () => {
     try {
       if (saved) {
@@ -70,6 +78,7 @@ export function DictPopup({ entry, anchor, context = "", videoName = "", onClose
           translation: entry.translation ?? "",
           context,
           videoName,
+          positionMs,
         });
         setSaved(true);
       }
@@ -102,33 +111,46 @@ export function DictPopup({ entry, anchor, context = "", videoName = "", onClose
         color: "#e2e2f0",
       }}
     >
-      {/* Word + phonetic + stars + save button */}
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
-        <span style={{ fontWeight: 700, fontSize: 18, color: "#fff" }}>{entry.word}</span>
-        {entry.phonetic && (
-          <span style={{ fontSize: 14, color: "#888", fontFamily: "monospace" }}>
-            /{entry.phonetic}/
+      {/* Row 1: word + speak + save button */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 3 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+          <span style={{ fontWeight: 700, fontSize: 18, color: "#fff", wordBreak: "break-all" }}>
+            {entry.word}
           </span>
-        )}
-        <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
-          {entry.collins > 0 && <CollinsStars n={entry.collins} />}
           <button
-            onClick={toggleSave}
-            title={saved ? "从生词本移除" : "加入生词本"}
+            onClick={speak}
+            title="朗读"
             style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontSize: 18,
-              lineHeight: 1,
-              color: saved ? "#818cf8" : "#444",
-              padding: 0,
+              background: "none", border: "none", cursor: "pointer",
+              color: "#666", padding: 0, flexShrink: 0, lineHeight: 1,
+              display: "flex", alignItems: "center",
             }}
           >
-            {saved ? "★" : "☆"}
+            <SpeakIcon />
           </button>
-        </span>
+        </div>
+        <button
+          onClick={toggleSave}
+          title={saved ? "从生词本移除" : "加入生词本"}
+          style={{
+            background: "none", border: "none", cursor: "pointer",
+            fontSize: 18, lineHeight: 1, flexShrink: 0, marginLeft: 8,
+            color: saved ? "#818cf8" : "#555", padding: 0,
+          }}
+        >
+          {saved ? "★" : "☆"}
+        </button>
       </div>
+
+      {/* Row 2: phonetic + collins stars */}
+      {(entry.phonetic || entry.collins > 0) && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+          <span style={{ fontSize: 13, color: "#888", fontFamily: "monospace" }}>
+            {entry.phonetic ? `/${entry.phonetic}/` : ""}
+          </span>
+          {entry.collins > 0 && <CollinsStars n={entry.collins} />}
+        </div>
+      )}
 
       <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", marginBottom: 8 }} />
 
@@ -152,5 +174,15 @@ export function DictPopup({ entry, anchor, context = "", videoName = "", onClose
         )}
       </div>
     </div>
+  );
+}
+
+function SpeakIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
   );
 }
