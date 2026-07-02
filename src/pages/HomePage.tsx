@@ -194,7 +194,7 @@ export function HomePage() {
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto px-6 py-6">
+      <div className="max-w-5xl mx-auto px-6 py-6">
         {/* Section header */}
         {videos.length > 0 && (
           <div className="flex items-end justify-between mb-4">
@@ -228,7 +228,7 @@ export function HomePage() {
             <p className="text-xs" style={{ opacity: 0.6 }}>支持 MP4 · MKV · AVI · MP3 · FLAC</p>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
             {videos.map((v) => {
               const isProcessing = processingIds.has(v.id);
               const isDone = v.progress >= DONE_THRESHOLD;
