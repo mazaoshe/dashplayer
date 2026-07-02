@@ -42,6 +42,9 @@ pub fn run() {
             commands::is_word_saved,
             commands::get_word_book,
             commands::export_word_book,
+            commands::save_sentence,
+            commands::delete_sentence,
+            commands::get_sentence_book,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

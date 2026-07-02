@@ -291,3 +291,51 @@ pub fn get_all_word_entries(conn: &Connection) -> AppResult<Vec<super::models::W
         .collect::<Result<Vec<_>, _>>()?;
     Ok(entries)
 }
+
+// ── Sentence Book ─────────────────────────────────────────
+
+fn row_to_sentence(row: &rusqlite::Row<'_>) -> rusqlite::Result<super::models::SentenceEntry> {
+    Ok(super::models::SentenceEntry {
+        id:          row.get(0)?,
+        text:        row.get(1)?,
+        translation: row.get(2)?,
+        position_ms: row.get(3)?,
+        video_id:    row.get(4)?,
+        video_name:  row.get(5)?,
+        thumbnail:   row.get(6)?,
+        created_at:  row.get(7)?,
+    })
+}
+
+pub fn insert_sentence(
+    conn: &Connection,
+    text: &str,
+    translation: &str,
+    position_ms: i64,
+    video_id: &str,
+    video_name: &str,
+    thumbnail: &str,
+) -> AppResult<i64> {
+    conn.execute(
+        "INSERT INTO sentence_book (text, translation, position_ms, video_id, video_name, thumbnail, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![text, translation, position_ms, video_id, video_name, thumbnail, now_iso()],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+pub fn delete_sentence(conn: &Connection, id: i64) -> AppResult<()> {
+    conn.execute("DELETE FROM sentence_book WHERE id = ?1", params![id])?;
+    Ok(())
+}
+
+pub fn get_all_sentences(conn: &Connection) -> AppResult<Vec<super::models::SentenceEntry>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, text, translation, position_ms, video_id, video_name, thumbnail, created_at
+         FROM sentence_book ORDER BY created_at DESC",
+    )?;
+    let entries = stmt
+        .query_map([], row_to_sentence)?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(entries)
+}

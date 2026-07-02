@@ -11,9 +11,10 @@ interface Props {
   onCueClick?: (item: ISubtitleItem) => void;
   onWordClick?: (word: string, anchor: { x: number; y: number }, context: string) => void;
   onPractice?: (item: ISubtitleItem) => void;
+  onBookmark?: (item: ISubtitleItem) => void;
 }
 
-export function SubtitlePanel({ onCueClick, onWordClick, onPractice }: Props) {
+export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark }: Props) {
   const items = useSubtitleStore((s) => s.items);
   const activeIndex = useSubtitleStore((s) => s.activeIndex);
   const displayMode = useSubtitleStore((s) => s.displayMode);
@@ -132,25 +133,28 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice }: Props) {
                   )}
                 </>
               )}
-              {/* Mic button: visible on row hover */}
-              {onPractice && (
-                <button
-                  className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
-                  style={{
-                    background: "var(--accent)",
-                    border: "none",
-                    borderRadius: 4,
-                    padding: "2px 5px",
-                    cursor: "pointer",
-                    fontSize: 12,
-                    color: "#fff",
-                    lineHeight: 1.5,
-                  }}
-                  onClick={(e) => { e.stopPropagation(); onPractice(item); }}
-                  title="跟读练习 (P)"
-                >
-                  🎤
-                </button>
+              {/* Action buttons: visible on row hover */}
+              {(onPractice || onBookmark) && (
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                  {onBookmark && (
+                    <button
+                      style={hoverBtn}
+                      onClick={(e) => { e.stopPropagation(); onBookmark(item); }}
+                      title="收藏句子"
+                    >
+                      🔖
+                    </button>
+                  )}
+                  {onPractice && (
+                    <button
+                      style={hoverBtn}
+                      onClick={(e) => { e.stopPropagation(); onPractice(item); }}
+                      title="跟读练习 (P)"
+                    >
+                      🎤
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           );
@@ -161,3 +165,14 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice }: Props) {
     </div>
   );
 }
+
+const hoverBtn: React.CSSProperties = {
+  background: "var(--accent)",
+  border: "none",
+  borderRadius: 4,
+  padding: "2px 5px",
+  cursor: "pointer",
+  fontSize: 12,
+  color: "#fff",
+  lineHeight: 1.5,
+};

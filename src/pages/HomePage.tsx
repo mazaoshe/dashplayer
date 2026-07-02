@@ -162,20 +162,36 @@ export function HomePage() {
       <div className="max-w-4xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-semibold">DashPlayer</h1>
-          <button
-            onClick={() => navigate("/wordbook")}
-            style={{
-              background: "var(--bg-panel)",
-              border: "1px solid var(--border)",
-              borderRadius: 6,
-              padding: "6px 14px",
-              color: "var(--text-secondary)",
-              cursor: "pointer",
-              fontSize: 13,
-            }}
-          >
-            生词本
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => navigate("/sentences")}
+              style={{
+                background: "var(--bg-panel)",
+                border: "1px solid var(--border)",
+                borderRadius: 6,
+                padding: "6px 14px",
+                color: "var(--text-secondary)",
+                cursor: "pointer",
+                fontSize: 13,
+              }}
+            >
+              句子收藏
+            </button>
+            <button
+              onClick={() => navigate("/wordbook")}
+              style={{
+                background: "var(--bg-panel)",
+                border: "1px solid var(--border)",
+                borderRadius: 6,
+                padding: "6px 14px",
+                color: "var(--text-secondary)",
+                cursor: "pointer",
+                fontSize: 13,
+              }}
+            >
+              生词本
+            </button>
+          </div>
         </div>
 
         {videos.length === 0 ? (

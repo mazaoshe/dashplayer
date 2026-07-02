@@ -72,6 +72,33 @@ export function PlayerPage() {
   useSubtitleSync(currentTimeMs);
   useKeyboardShortcuts(videoRef);
 
+  const handleBookmark = useCallback(async (item: ISubtitleItem) => {
+    if (!currentVideo || !videoRef.current) return;
+    let thumbnail = "";
+    try {
+      const video = videoRef.current;
+      const canvas = document.createElement("canvas");
+      canvas.width = 320;
+      canvas.height = Math.round(video.videoHeight * (320 / video.videoWidth)) || 180;
+      canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      thumbnail = canvas.toDataURL("image/jpeg", 0.7);
+    } catch {
+      // thumbnail stays empty on failure
+    }
+    try {
+      await invoke("save_sentence", {
+        text: item.text,
+        translation: item.translation ?? "",
+        positionMs: item.start_ms,
+        videoId: currentVideo.id,
+        videoName: currentVideo.file_name,
+        thumbnail,
+      });
+    } catch (err) {
+      console.error("[bookmark] save_sentence failed:", err);
+    }
+  }, [currentVideo]);
+
   // ── Loop: seek back to start of looped cue when it ends ──
   useEffect(() => {
     if (!loopActive || loopCueIndex < 0 || !items[loopCueIndex]) return;
@@ -326,6 +353,7 @@ export function PlayerPage() {
                 }}
                 onWordClick={handleWordClick}
                 onPractice={enterPractice}
+                onBookmark={handleBookmark}
               />
             </div>
             <PracticePanel videoRef={videoRef} />
