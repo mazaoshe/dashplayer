@@ -289,13 +289,13 @@ export function PlayerPage() {
             { keys: ["E","C","B"], label: "字幕" },
             { keys: ["T"], label: "主题" },
           ].map(({ keys, label }) => (
-            <span key={label} className="flex items-center gap-1" style={{ fontSize: 11, color: "var(--text-tertiary)" }}>
+            <span key={label} className="flex items-center gap-1" style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
               {keys.map((k) => (
                 <kbd key={k} style={{
                   display: "inline-block",
                   padding: "1px 5px",
                   borderRadius: 4,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontFamily: "inherit",
                   background: "var(--bg-surface)",
                   border: "1px solid var(--border)",
@@ -477,7 +477,7 @@ function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElemen
       </button>
 
       {/* Time */}
-      <span style={{ fontSize: 11, color: "#888", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
+      <span style={{ fontSize: 13, color: "#999", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
         {formatPosition(dragPct !== null ? dragPct * durationMs : currentTimeMs)} / {formatPosition(durationMs)}
       </span>
 
@@ -504,7 +504,7 @@ function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElemen
 
       {/* Speed */}
       {playbackSpeed !== 1 && (
-        <span style={{ fontSize: 11, color: "#666", flexShrink: 0 }}>{playbackSpeed}x</span>
+        <span style={{ fontSize: 12, color: "#888", flexShrink: 0 }}>{playbackSpeed}x</span>
       )}
 
       {/* Volume */}

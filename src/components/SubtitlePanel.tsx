@@ -125,7 +125,7 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
               <div style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
                 {/* Fixed-width timestamp column */}
                 <span style={{
-                  width: 34, flexShrink: 0, fontSize: 10, paddingTop: 2,
+                  width: 36, flexShrink: 0, fontSize: 12, paddingTop: 2,
                   color: isActive ? "var(--accent)" : "var(--text-tertiary)",
                   opacity: isActive ? 1 : 0.45,
                   fontVariantNumeric: "tabular-nums",
@@ -137,11 +137,11 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
                 {/* Text content */}
                 <div style={{ flex: 1, minWidth: 0, paddingRight: (onPractice || onBookmark) ? 44 : 0 }}>
                   {displayMode === "cn" && !item.translation ? (
-                    <span style={{ fontSize: 13, opacity: 0.35, color: "var(--text-tertiary)" }}>{item.text}</span>
+                    <span style={{ fontSize: 15, opacity: 0.35, color: "var(--text-tertiary)" }}>{item.text}</span>
                   ) : (
                     <>
                       {showEn && (
-                        <span style={{ fontSize: 13, color: isActive ? "var(--text-primary)" : "var(--text-tertiary)" }}>
+                        <span style={{ fontSize: 15, color: isActive ? "var(--text-primary)" : "var(--text-tertiary)" }}>
                           {item.text}
                         </span>
                       )}

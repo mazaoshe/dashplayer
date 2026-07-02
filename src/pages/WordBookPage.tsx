@@ -52,7 +52,7 @@ export function WordBookPage() {
               ←
             </button>
             <h1 className="text-2xl font-semibold">生词本</h1>
-            <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>{words.length} 词</span>
+            <span style={{ fontSize: 14, color: "var(--text-tertiary)" }}>{words.length} 词</span>
           </div>
           {words.length > 0 && (
             <button
@@ -64,7 +64,7 @@ export function WordBookPage() {
                 padding: "6px 14px",
                 color: copied ? "#22c55e" : "var(--text-secondary)",
                 cursor: "pointer",
-                fontSize: 13,
+                fontSize: 14,
               }}
             >
               {copied ? "已复制" : "导出 TSV"}
@@ -93,7 +93,7 @@ export function WordBookPage() {
                 <div style={{ minWidth: 120 }}>
                   <span style={{ fontWeight: 700, fontSize: 15 }}>{e.word}</span>
                   {e.phonetic && (
-                    <span style={{ fontSize: 12, color: "var(--text-tertiary)", marginLeft: 6, fontFamily: "monospace" }}>
+                    <span style={{ fontSize: 14, color: "var(--text-tertiary)", marginLeft: 6, fontFamily: "monospace" }}>
                       /{e.phonetic}/
                     </span>
                   )}

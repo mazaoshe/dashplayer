@@ -185,16 +185,16 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
       <div style={strip}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, color: modelBroken ? "#ef4444" : "#818cf8", fontWeight: 600 }}>
+            <div style={{ fontSize: 14, color: modelBroken ? "#ef4444" : "#818cf8", fontWeight: 600 }}>
               {modelBroken ? "模型损坏，需重新下载" : "跟读需要语音模型（约 142MB）"}
             </div>
-            {dlError && <div style={{ fontSize: 11, color: "#ef4444", marginTop: 3 }}>{dlError}</div>}
+            {dlError && <div style={{ fontSize: 13, color: "#ef4444", marginTop: 3 }}>{dlError}</div>}
             {downloading && (
               <div style={{ marginTop: 5 }}>
                 <div style={{ height: 3, background: "rgba(255,255,255,0.1)", borderRadius: 2, overflow: "hidden" }}>
                   <div style={{ width: `${dlProgress}%`, height: "100%", background: "#818cf8", transition: "width 0.3s" }} />
                 </div>
-                <div style={{ fontSize: 11, color: "#555", marginTop: 2 }}>{dlProgress}%</div>
+                <div style={{ fontSize: 13, color: "#555", marginTop: 2 }}>{dlProgress}%</div>
               </div>
             )}
           </div>
@@ -220,7 +220,7 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
     <div style={strip}>
       {/* Row 1: text + action buttons */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 10 }}>
-        <div style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.6, color: "#ccc" }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: 1.6, color: "#ccc" }}>
           {state === "processing" && <span style={{ color: "#818cf8" }}>识别中…</span>}
           {state === "error" && <span style={{ color: "#ef4444" }}>{errorMsg}</span>}
           {(state === "recording" || (state === "idle" && !result)) && (
@@ -239,7 +239,7 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
           {result && result.words.length > 0 && (
-            <span style={{ fontSize: 12, fontWeight: 700, color: accuracyColor }}>{result.accuracy}%</span>
+            <span style={{ fontSize: 14, fontWeight: 700, color: accuracyColor }}>{result.accuracy}%</span>
           )}
           {result && (
             <button onClick={handleRetry} style={btn("rgba(129,140,248,0.12)", "#818cf8")} title="再试">↺</button>
@@ -277,10 +277,10 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
           </div>
         )}
         {state === "idle" && !result && (
-          <span style={{ fontSize: 11, color: "#444" }}>P 键停止录音 · Esc 退出</span>
+          <span style={{ fontSize: 13, color: "#444" }}>P 键停止录音 · Esc 退出</span>
         )}
         {state === "recording" && (
-          <span style={{ fontSize: 11, color: "#818cf8", opacity: 0.7, marginLeft: 4 }}>录音中…</span>
+          <span style={{ fontSize: 13, color: "#818cf8", opacity: 0.7, marginLeft: 4 }}>录音中…</span>
         )}
       </div>
     </div>
@@ -288,5 +288,5 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
 }
 
 function btn(bg: string, color = "#fff", border = "none"): React.CSSProperties {
-  return { background: bg, border, borderRadius: 4, padding: "3px 8px", cursor: "pointer", color, fontSize: 13, lineHeight: "1.5" };
+  return { background: bg, border, borderRadius: 4, padding: "3px 8px", cursor: "pointer", color, fontSize: 14, lineHeight: "1.5" };
 }

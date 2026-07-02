@@ -13,7 +13,7 @@ interface Props {
 function CollinsStars({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
-    <span style={{ color: "#f59e0b", fontSize: 11, letterSpacing: 1 }}>
+    <span style={{ color: "#f59e0b", fontSize: 14, letterSpacing: 1 }}>
       {"★".repeat(Math.min(n, 5))}
       <span style={{ opacity: 0.3 }}>{"★".repeat(Math.max(0, 5 - n))}</span>
     </span>
@@ -104,9 +104,9 @@ export function DictPopup({ entry, anchor, context = "", videoName = "", onClose
     >
       {/* Word + phonetic + stars + save button */}
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
-        <span style={{ fontWeight: 700, fontSize: 16, color: "#fff" }}>{entry.word}</span>
+        <span style={{ fontWeight: 700, fontSize: 18, color: "#fff" }}>{entry.word}</span>
         {entry.phonetic && (
-          <span style={{ fontSize: 12, color: "#888", fontFamily: "monospace" }}>
+          <span style={{ fontSize: 14, color: "#888", fontFamily: "monospace" }}>
             /{entry.phonetic}/
           </span>
         )}
@@ -119,7 +119,7 @@ export function DictPopup({ entry, anchor, context = "", videoName = "", onClose
               background: "none",
               border: "none",
               cursor: "pointer",
-              fontSize: 16,
+              fontSize: 18,
               lineHeight: 1,
               color: saved ? "#818cf8" : "#444",
               padding: 0,
@@ -138,7 +138,7 @@ export function DictPopup({ entry, anchor, context = "", videoName = "", onClose
           <div key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: 13 }}>
             {l.pos && (
               <span style={{
-                flexShrink: 0, fontSize: 11, fontWeight: 600,
+                flexShrink: 0, fontSize: 14, fontWeight: 600,
                 padding: "1px 5px", borderRadius: 4,
                 background: "rgba(94,106,210,0.25)", color: "#818cf8", lineHeight: "1.7",
               }}>
@@ -148,7 +148,7 @@ export function DictPopup({ entry, anchor, context = "", videoName = "", onClose
             <span style={{ color: "#e2e2f0", lineHeight: 1.5 }}>{l.def}</span>
           </div>
         )) : (
-          <span style={{ fontSize: 13, color: "#666" }}>词库中未收录此词</span>
+          <span style={{ fontSize: 14, color: "#666" }}>词库中未收录此词</span>
         )}
       </div>
     </div>

@@ -55,13 +55,13 @@ function VideoThumbnail({ fileName, thumbnailPath, duration }: { fileName: strin
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" style={{ color: "var(--text-tertiary)", opacity: 0.35 }}>
             <polygon points="5 3 19 12 5 21 5 3" />
           </svg>
-          <span style={{ fontSize: 9, color: "var(--text-tertiary)", opacity: 0.35, letterSpacing: 1 }}>{ext}</span>
+          <span style={{ fontSize: 14, color: "var(--text-tertiary)", opacity: 0.35, letterSpacing: 1 }}>{ext}</span>
         </div>
       )}
       {duration !== "--:--" && (
         <span style={{
           position: "absolute", bottom: 6, right: 8,
-          fontSize: 11, fontWeight: 500, color: "#fff",
+          fontSize: 14, fontWeight: 500, color: "#fff",
           background: "rgba(0,0,0,0.6)", borderRadius: 4,
           padding: "1px 5px", backdropFilter: "blur(4px)",
         }}>
@@ -347,7 +347,7 @@ function NavButton({ icon, label, onClick }: { icon: React.ReactNode; label: str
         padding: "5px 12px",
         color: "var(--text-secondary)",
         cursor: "pointer",
-        fontSize: 13,
+        fontSize: 14,
       }}
       onMouseEnter={(e) => { e.currentTarget.style.color = "var(--text-primary)"; e.currentTarget.style.background = "var(--bg-surface)"; }}
       onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-secondary)"; e.currentTarget.style.background = "var(--bg-panel)"; }}
@@ -382,7 +382,7 @@ const overlayBtn: React.CSSProperties = {
   padding: "2px 8px",
   color: "#fff",
   cursor: "pointer",
-  fontSize: 11,
+  fontSize: 14,
   backdropFilter: "blur(4px)",
 };
 

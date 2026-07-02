@@ -46,7 +46,7 @@ export function SentenceBookPage() {
             ←
           </button>
           <h1 className="text-2xl font-semibold">句子收藏</h1>
-          <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>{sentences.length} 句</span>
+          <span style={{ fontSize: 14, color: "var(--text-tertiary)" }}>{sentences.length} 句</span>
         </div>
 
         {sentences.length === 0 ? (

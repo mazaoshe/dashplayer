@@ -8,16 +8,16 @@
   --bg-surface:    #242424;
   --accent:        #5e6ad2;
   --accent-hover:  #6e7ae2;
-  --text-primary:  #f7f8f8;
-  --text-secondary:#8a8f98;
-  --text-tertiary: #62666d;
-  --border:        rgba(255,255,255,0.06);
+  --text-primary:  #f0f2f5;
+  --text-secondary:#b2b8c4;
+  --text-tertiary: #7e848f;
+  --border:        rgba(255,255,255,0.08);
   --success:       #10b981;
 
   /* 排版 */
   font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.6;
   font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -34,10 +34,10 @@
   --bg-surface:    #ebebeb;
   --accent:        #5e6ad2;
   --accent-hover:  #4a55c0;
-  --text-primary:  #111111;
-  --text-secondary:#555555;
-  --text-tertiary: #888888;
-  --border:        rgba(0,0,0,0.08);
+  --text-primary:  #0f1117;
+  --text-secondary:#3d4350;
+  --text-tertiary: #6b7280;
+  --border:        rgba(0,0,0,0.1);
   --success:       #10b981;
   background-color: var(--bg-primary);
   color: var(--text-primary);
@@ -46,6 +46,10 @@
 /* ── Reset ── */
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
+
+/* ── Global font size scale override ── */
+.text-xs  { font-size: 0.8125rem; }   /* 13px (was 12px) */
+.text-sm  { font-size: 0.9375rem; }   /* 15px (was 14px) */
 
 /* ── Hide unwanted native video controls (WKWebView) ── */
 video::-webkit-media-controls-wireless-playback-picker-button,
