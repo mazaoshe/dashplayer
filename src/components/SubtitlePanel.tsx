@@ -9,7 +9,7 @@ const ITEM_H_EST = 40; // px, estimated height per item for spacers
 
 interface Props {
   onCueClick?: (item: ISubtitleItem) => void;
-  onWordClick?: (word: string, anchor: { x: number; y: number }) => void;
+  onWordClick?: (word: string, anchor: { x: number; y: number }, context: string) => void;
   onPractice?: (item: ISubtitleItem) => void;
 }
 
@@ -28,10 +28,9 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice }: Props) {
     }
   }, [activeIndex]);
 
-  const handleContextMenu = useCallback((e: React.MouseEvent) => {
+  const makeContextMenu = useCallback((itemText: string) => (e: React.MouseEvent) => {
     if (!onWordClick) return;
     e.preventDefault();
-    // Find the word at the right-click position using WebKit caret API
     const range = document.caretRangeFromPoint(e.clientX, e.clientY);
     if (!range || range.startContainer.nodeType !== Node.TEXT_NODE) return;
     const text = range.startContainer.textContent ?? "";
@@ -42,7 +41,7 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice }: Props) {
     while (end < text.length && /[a-zA-Z'-]/.test(text[end])) end++;
     const word = text.slice(start, end).toLowerCase().replace(/[^a-zA-Z'-]/g, "");
     if (!word) return;
-    onWordClick(word, { x: e.clientX, y: e.clientY });
+    onWordClick(word, { x: e.clientX, y: e.clientY }, itemText);
   }, [onWordClick]);
 
   if (items.length === 0) {
@@ -102,7 +101,7 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice }: Props) {
               ref={isActive ? activeRef : undefined}
               className="px-4 py-1 text-sm leading-relaxed transition-colors duration-100 group relative"
               onClick={() => onCueClick?.(item)}
-              onContextMenu={handleContextMenu}
+              onContextMenu={makeContextMenu(item.text)}
               style={{
                 cursor: onCueClick ? "pointer" : "default",
                 color: isActive ? "var(--text-primary)" : "var(--text-tertiary)",

@@ -230,3 +230,64 @@ pub fn delete_subtitle_items(conn: &Connection, subtitle_id: &str) -> AppResult<
     )?;
     Ok(())
 }
+
+// ── Word Book ─────────────────────────────────────────────
+
+fn row_to_word_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<super::models::WordEntry> {
+    Ok(super::models::WordEntry {
+        id:          row.get(0)?,
+        word:        row.get(1)?,
+        phonetic:    row.get(2)?,
+        translation: row.get(3)?,
+        context:     row.get(4)?,
+        video_name:  row.get(5)?,
+        created_at:  row.get(6)?,
+    })
+}
+
+pub fn upsert_word_entry(
+    conn: &Connection,
+    word: &str,
+    phonetic: &str,
+    translation: &str,
+    context: &str,
+    video_name: &str,
+) -> AppResult<()> {
+    conn.execute(
+        "INSERT INTO word_book (word, phonetic, translation, context, video_name, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(word) DO UPDATE SET
+             phonetic    = excluded.phonetic,
+             translation = excluded.translation,
+             context     = excluded.context,
+             video_name  = excluded.video_name,
+             created_at  = excluded.created_at",
+        params![word, phonetic, translation, context, video_name, now_iso()],
+    )?;
+    Ok(())
+}
+
+pub fn delete_word_entry(conn: &Connection, word: &str) -> AppResult<()> {
+    conn.execute("DELETE FROM word_book WHERE word = ?1", params![word])?;
+    Ok(())
+}
+
+pub fn is_word_saved(conn: &Connection, word: &str) -> AppResult<bool> {
+    let n: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM word_book WHERE word = ?1",
+        params![word],
+        |r| r.get(0),
+    )?;
+    Ok(n > 0)
+}
+
+pub fn get_all_word_entries(conn: &Connection) -> AppResult<Vec<super::models::WordEntry>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, word, phonetic, translation, context, video_name, created_at
+         FROM word_book ORDER BY created_at DESC",
+    )?;
+    let entries = stmt
+        .query_map([], row_to_word_entry)?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(entries)
+}

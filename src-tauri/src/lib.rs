@@ -37,6 +37,11 @@ pub fn run() {
             commands::download_whisper_model,
             commands::save_audio,
             commands::transcribe_audio,
+            commands::save_word,
+            commands::remove_word,
+            commands::is_word_saved,
+            commands::get_word_book,
+            commands::export_word_book,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

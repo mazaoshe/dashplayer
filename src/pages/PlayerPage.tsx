@@ -37,16 +37,16 @@ export function PlayerPage() {
   const [dictPopup, setDictPopup] = useState<{
     entry: IDictEntry;
     anchor: { x: number; y: number };
+    context: string;
   } | null>(null);
 
-  const handleWordClick = useCallback(async (word: string, anchor: { x: number; y: number }) => {
-    console.log("[dict] lookup:", word);
+  const handleWordClick = useCallback(async (word: string, anchor: { x: number; y: number }, context: string) => {
     try {
       const entry = await invoke<IDictEntry | null>("lookup_word", { word });
-      console.log("[dict] result:", entry);
       setDictPopup({
         entry: entry ?? { word, phonetic: "", translation: "", collins: 0, exchange: "" },
         anchor,
+        context,
       });
     } catch (err) {
       console.error("[dict] invoke error:", err);
@@ -224,6 +224,8 @@ export function PlayerPage() {
         <DictPopup
           entry={dictPopup.entry}
           anchor={dictPopup.anchor}
+          context={dictPopup.context}
+          videoName={currentVideo?.file_name ?? ""}
           onClose={() => setDictPopup(null)}
         />
       )}
