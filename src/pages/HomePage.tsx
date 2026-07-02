@@ -22,12 +22,6 @@ function formatDuration(ms: number): string {
   return `${m}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
-}
-
 function formatPosition(ms: number): string {
   const s = Math.floor(ms / 1000);
   const m = Math.floor(s / 60);
@@ -38,7 +32,6 @@ function formatPosition(ms: number): string {
 
 const DONE_THRESHOLD = 0.95;
 
-/** Merge updated video into list, or prepend if new. */
 function mergeVideo(prev: IVideo[], video: IVideo): IVideo[] {
   const idx = prev.findIndex((v) => v.id === video.id);
   if (idx >= 0) {
@@ -49,33 +42,50 @@ function mergeVideo(prev: IVideo[], video: IVideo): IVideo[] {
   return [video, ...prev];
 }
 
+function VideoThumbnail({ fileName }: { fileName: string }) {
+  const ext = fileName.split(".").pop()?.toUpperCase() ?? "MP4";
+  return (
+    <div
+      style={{
+        width: 112, height: 63, flexShrink: 0, borderRadius: 6,
+        background: "var(--bg-surface)",
+        display: "flex", flexDirection: "column",
+        alignItems: "center", justifyContent: "center", gap: 4,
+        border: "1px solid var(--border)",
+      }}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: "var(--text-tertiary)", opacity: 0.5 }}>
+        <polygon points="5 3 19 12 5 21 5 3" />
+      </svg>
+      <span style={{ fontSize: 9, color: "var(--text-tertiary)", opacity: 0.5, letterSpacing: 1 }}>{ext}</span>
+    </div>
+  );
+}
+
 export function HomePage() {
   const navigate = useNavigate();
   const setCurrentVideo = usePlayerStore((s) => s.setCurrentVideo);
   const [videos, setVideos] = useState<IVideo[]>([]);
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
   const [isDragging, setIsDragging] = useState(false);
-  const [hasDict, setHasDict] = useState(true); // optimistic, checked on mount
+  const [hasDict, setHasDict] = useState(true);
   const [importingDict, setImportingDict] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const processingRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     invoke<boolean>("has_dict").then(setHasDict);
   }, []);
 
-  // Load list on mount, then auto-process any MKV/AVI without transcoded_path
   useEffect(() => {
     invoke<IVideo[]>("get_all_videos").then((list) => {
       setVideos(list);
-      // Background-process videos that need remux but haven't been processed yet
       for (const v of list) {
         if (needsProcessing(v) && !processingRef.current.has(v.id)) {
           processingRef.current.add(v.id);
           setProcessingIds((s) => new Set([...s, v.id]));
           invoke<IVideo>("process_video", { videoId: v.id })
-            .then((updated) => {
-              setVideos((prev) => mergeVideo(prev, updated));
-            })
+            .then((updated) => setVideos((prev) => mergeVideo(prev, updated)))
             .catch((err) => console.error("process_video failed:", err))
             .finally(() => {
               processingRef.current.delete(v.id);
@@ -92,6 +102,18 @@ export function HomePage() {
     setVideos((prev) => prev.map((v) => v.id === videoId ? { ...v, last_position_ms: 0, progress: 0 } : v));
   }, []);
 
+  const handleRemove = useCallback(async (e: React.MouseEvent, videoId: string) => {
+    e.stopPropagation();
+    await invoke("delete_video", { videoId });
+    setVideos((prev) => prev.filter((v) => v.id !== videoId));
+  }, []);
+
+  const handleClearAll = useCallback(async () => {
+    await invoke("clear_all_videos");
+    setVideos([]);
+    setConfirmClear(false);
+  }, []);
+
   const importFile = useCallback(async (path: string) => {
     try {
       const video = await invoke<IVideo>("import_file", { path });
@@ -101,10 +123,8 @@ export function HomePage() {
     }
   }, []);
 
-  // Tauri native drag-drop (has real file paths)
   useEffect(() => {
     let unlisten: (() => void) | undefined;
-
     getCurrentWindow()
       .onDragDropEvent(async (event) => {
         if (event.payload.type === "over") {
@@ -131,157 +151,161 @@ export function HomePage() {
         }
       })
       .then((fn) => { unlisten = fn; });
-
     return () => unlisten?.();
   }, [importFile]);
 
-  const openVideo = useCallback(
-    (video: IVideo) => {
-      setCurrentVideo(video);
-      navigate(`/player/${encodeURIComponent(video.id)}`);
-    },
-    [navigate, setCurrentVideo]
-  );
+  const openVideo = useCallback((video: IVideo) => {
+    setCurrentVideo(video);
+    navigate(`/player/${encodeURIComponent(video.id)}`);
+  }, [navigate, setCurrentVideo]);
+
+  const inProgressCount = videos.filter((v) => v.progress > 0 && v.progress < DONE_THRESHOLD).length;
+  const hint = inProgressCount > 0 ? `${videos.length} 个视频 · 继续学习` : `${videos.length} 个视频`;
 
   return (
-    <div
-      className="min-h-screen"
-      style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}
-    >
+    <div className="min-h-screen" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
       {isDragging && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center"
-          style={{ background: "rgba(94,106,210,0.15)", border: "2px dashed var(--accent)" }}
+          style={{ background: "rgba(94,106,210,0.12)", border: "2px dashed var(--accent)" }}
         >
-          <p className="text-2xl font-semibold" style={{ color: "var(--accent)" }}>
-            松开以导入
-          </p>
+          <p className="text-2xl font-semibold" style={{ color: "var(--accent)" }}>松开以导入</p>
         </div>
       )}
 
-      <div className="max-w-4xl mx-auto px-6 py-8">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-semibold">DashPlayer</h1>
-          <div className="flex gap-2">
-            <button
-              onClick={() => navigate("/sentences")}
-              style={{
-                background: "var(--bg-panel)",
-                border: "1px solid var(--border)",
-                borderRadius: 6,
-                padding: "6px 14px",
-                color: "var(--text-secondary)",
-                cursor: "pointer",
-                fontSize: 13,
-              }}
-            >
-              句子收藏
-            </button>
-            <button
-              onClick={() => navigate("/wordbook")}
-              style={{
-                background: "var(--bg-panel)",
-                border: "1px solid var(--border)",
-                borderRadius: 6,
-                padding: "6px 14px",
-                color: "var(--text-secondary)",
-                cursor: "pointer",
-                fontSize: 13,
-              }}
-            >
-              生词本
-            </button>
-          </div>
+      {/* Nav */}
+      <div
+        className="flex items-center justify-between px-6 py-4"
+        style={{ borderBottom: "1px solid var(--border)" }}
+      >
+        <span className="font-semibold text-base tracking-tight">DashPlayer</span>
+        <div className="flex items-center gap-2">
+          <NavButton icon={<BookmarkIcon />} label="句子收藏" onClick={() => navigate("/sentences")} />
+          <NavButton icon={<BookIcon />} label="生词本" onClick={() => navigate("/wordbook")} />
         </div>
+      </div>
 
+      <div className="max-w-3xl mx-auto px-6 py-6">
+        {/* Section header */}
+        {videos.length > 0 && (
+          <div className="flex items-end justify-between mb-4">
+            <div>
+              <h2 className="text-base font-semibold">最近播放</h2>
+              <p className="text-xs mt-0.5" style={{ color: "var(--text-tertiary)" }}>{hint}</p>
+            </div>
+            {confirmClear ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>确认清空？</span>
+                <button onClick={handleClearAll} style={dangerBtn}>确认</button>
+                <button onClick={() => setConfirmClear(false)} style={ghostBtn}>取消</button>
+              </div>
+            ) : (
+              <button onClick={() => setConfirmClear(true)} style={ghostBtn}>清空</button>
+            )}
+          </div>
+        )}
+
+        {/* Video list */}
         {videos.length === 0 ? (
           <div
-            className="flex flex-col items-center justify-center h-64 rounded-xl"
-            style={{ border: "1px dashed var(--border)", color: "var(--text-secondary)" }}
+            className="flex flex-col items-center justify-center rounded-xl mt-16"
+            style={{ height: 200, border: "1px dashed var(--border)", color: "var(--text-tertiary)" }}
           >
-            <p className="text-lg mb-2">拖入视频或音频文件开始</p>
-            <p className="text-sm">支持 MP4 · MKV · AVI · MP3 · FLAC</p>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" style={{ opacity: 0.3, marginBottom: 12 }}>
+              <rect x="2" y="2" width="20" height="20" rx="3" />
+              <polygon points="10 8 16 12 10 16 10 8" />
+            </svg>
+            <p className="text-sm mb-1">拖入视频或音频文件开始</p>
+            <p className="text-xs" style={{ opacity: 0.6 }}>支持 MP4 · MKV · AVI · MP3 · FLAC</p>
           </div>
         ) : (
           <ul className="space-y-2">
             {videos.map((v) => {
               const isProcessing = processingIds.has(v.id);
               const isDone = v.progress >= DONE_THRESHOLD;
-              const inProgress = v.progress > 0 && !isDone;
+              const pct = Math.min(Math.round(v.progress * 100), 100);
               return (
-                <li key={v.id}>
-                  <div className="group relative">
-                    <button
-                      onClick={() => !isProcessing && openVideo(v)}
-                      disabled={isProcessing}
-                      className="w-full text-left rounded-lg px-4 pt-3 pb-2 transition-colors duration-150"
-                      style={{
-                        background: "var(--bg-panel)",
-                        opacity: isProcessing ? 0.6 : 1,
-                        cursor: isProcessing ? "default" : "pointer",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!isProcessing) e.currentTarget.style.background = "var(--bg-surface)";
-                      }}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "var(--bg-panel)")}
-                    >
-                      <div className="flex items-center gap-3">
-                        {/* Done checkmark */}
+                <li key={v.id} className="group">
+                  <button
+                    onClick={() => !isProcessing && openVideo(v)}
+                    disabled={isProcessing}
+                    className="w-full text-left flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-100"
+                    style={{
+                      background: "var(--bg-panel)",
+                      opacity: isProcessing ? 0.6 : 1,
+                      cursor: isProcessing ? "default" : "pointer",
+                    }}
+                    onMouseEnter={(e) => { if (!isProcessing) e.currentTarget.style.background = "var(--bg-surface)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "var(--bg-panel)"; }}
+                  >
+                    <VideoThumbnail fileName={v.file_name} />
+
+                    <div className="flex-1 min-w-0">
+                      {/* Name + done badge */}
+                      <div className="flex items-center gap-2 pr-14">
+                        <p className="font-medium text-sm truncate">{v.file_name}</p>
                         {isDone && (
-                          <span style={{ color: "var(--accent)", fontSize: 16, flexShrink: 0 }}>✓</span>
+                          <span className="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style={{ background: "rgba(94,106,210,0.15)", color: "var(--accent)", fontSize: 10 }}>
+                            已完成
+                          </span>
                         )}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate pr-8">{v.file_name}</p>
-                          <p className="text-sm mt-0.5" style={{ color: "var(--text-tertiary)" }}>
-                            {isProcessing ? (
-                              <span style={{ color: "var(--accent)" }}>转码中，请稍候…</span>
-                            ) : (
-                              <>
-                                {formatDuration(v.duration_ms)} · {formatSize(v.file_size)}
-                                {inProgress && (
-                                  <span className="ml-2" style={{ color: "var(--accent)" }}>
-                                    上次 {formatPosition(v.last_position_ms)}
-                                  </span>
-                                )}
-                                {isDone && (
-                                  <span className="ml-2" style={{ color: "var(--accent)" }}>已看完</span>
-                                )}
-                              </>
-                            )}
-                          </p>
-                        </div>
                       </div>
 
-                      {/* Horizontal progress bar */}
-                      {v.progress > 0 && (
-                        <div className="mt-2 h-0.5 rounded-full overflow-hidden" style={{ background: "var(--bg-surface)" }}>
+                      {/* Progress bar */}
+                      <div className="mt-2 mb-1.5 h-1 rounded-full overflow-hidden" style={{ background: "var(--bg-surface)" }}>
+                        {v.progress > 0 && (
                           <div
                             className="h-full rounded-full"
-                            style={{ width: `${Math.min(v.progress * 100, 100)}%`, background: isDone ? "var(--accent)" : "var(--accent)", opacity: isDone ? 0.4 : 1 }}
+                            style={{
+                              width: `${pct}%`,
+                              background: isDone ? "var(--accent)" : "var(--accent)",
+                              opacity: isDone ? 0.45 : 1,
+                            }}
                           />
-                        </div>
-                      )}
-                    </button>
+                        )}
+                      </div>
 
-                    {/* Reset button — visible on group hover */}
+                      {/* Meta row */}
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>
+                          {isProcessing ? (
+                            <span style={{ color: "var(--accent)" }}>转码中…</span>
+                          ) : (
+                            <>
+                              {formatDuration(v.duration_ms)}
+                              {v.progress > 0 && !isDone && (
+                                <span className="ml-2">上次 {formatPosition(v.last_position_ms)}</span>
+                              )}
+                            </>
+                          )}
+                        </span>
+                        {v.progress > 0 && (
+                          <span className="text-xs font-medium" style={{ color: isDone ? "var(--accent)" : "var(--text-secondary)", opacity: isDone ? 0.7 : 1 }}>
+                            {pct}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Hover actions */}
+                  <div className="absolute right-0 top-0 h-full flex items-center gap-1 pr-3 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none group-hover:pointer-events-auto" style={{ position: "relative" }}>
                     {v.progress > 0 && !isProcessing && (
                       <button
                         onClick={(e) => resetProgress(e, v.id)}
-                        className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 transition-opacity"
-                        style={{
-                          background: "var(--bg-surface)",
-                          border: "none",
-                          borderRadius: 4,
-                          padding: "2px 7px",
-                          fontSize: 11,
-                          color: "var(--text-tertiary)",
-                          cursor: "pointer",
-                        }}
+                        style={{ ...ghostBtn, fontSize: 11, padding: "2px 8px" }}
                         title="从头开始"
                       >
                         从头
                       </button>
                     )}
+                    <button
+                      onClick={(e) => handleRemove(e, v.id)}
+                      style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: 16, lineHeight: 1, padding: "2px 4px" }}
+                      title="移除"
+                    >
+                      ×
+                    </button>
                   </div>
                 </li>
               );
@@ -292,26 +316,19 @@ export function HomePage() {
         {/* Dict setup hint */}
         {!hasDict && (
           <div
-            className="mt-6 rounded-lg px-4 py-3 text-sm flex items-center gap-3"
+            className="mt-6 rounded-xl px-4 py-3 text-sm flex items-center gap-3"
             style={{ background: "var(--bg-panel)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
           >
-            <span style={{ color: "var(--accent)", fontSize: 18 }}>📖</span>
+            <span style={{ fontSize: 18 }}>📖</span>
             <span>
               {importingDict ? (
                 <span style={{ color: "var(--accent)" }}>词典导入中…</span>
               ) : (
                 <>
-                  拖入 <strong>ecdict.db</strong> 文件以启用双击查词功能。
-                  词库下载：
-                  <a
-                    href="https://github.com/skywind3000/ECDICT/releases"
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ color: "var(--accent)", marginLeft: 4 }}
-                  >
+                  拖入 <strong>ecdict.db</strong> 以启用查词。下载：
+                  <a href="https://github.com/skywind3000/ECDICT/releases" target="_blank" rel="noreferrer" style={{ color: "var(--accent)", marginLeft: 4 }}>
                     ECDICT Releases
                   </a>
-                  （选 ecdict-ultimate-*.zip，解压后拖入 .db 文件）
                 </>
               )}
             </span>
@@ -321,3 +338,63 @@ export function HomePage() {
     </div>
   );
 }
+
+function NavButton({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex items-center gap-1.5"
+      style={{
+        background: "var(--bg-panel)",
+        border: "1px solid var(--border)",
+        borderRadius: 8,
+        padding: "5px 12px",
+        color: "var(--text-secondary)",
+        cursor: "pointer",
+        fontSize: 13,
+      }}
+      onMouseEnter={(e) => { e.currentTarget.style.color = "var(--text-primary)"; e.currentTarget.style.background = "var(--bg-surface)"; }}
+      onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-secondary)"; e.currentTarget.style.background = "var(--bg-panel)"; }}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+function BookmarkIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
+function BookIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    </svg>
+  );
+}
+
+const ghostBtn: React.CSSProperties = {
+  background: "none",
+  border: "1px solid var(--border)",
+  borderRadius: 6,
+  padding: "3px 10px",
+  color: "var(--text-tertiary)",
+  cursor: "pointer",
+  fontSize: 12,
+};
+
+const dangerBtn: React.CSSProperties = {
+  background: "rgba(239,68,68,0.1)",
+  border: "1px solid rgba(239,68,68,0.3)",
+  borderRadius: 6,
+  padding: "3px 10px",
+  color: "#ef4444",
+  cursor: "pointer",
+  fontSize: 12,
+};

@@ -169,6 +169,18 @@ pub async fn get_all_videos(db: State<'_, DbPool>) -> AppResult<Vec<Video>> {
 }
 
 #[tauri::command]
+pub async fn delete_video(video_id: String, db: State<'_, DbPool>) -> AppResult<()> {
+    let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+    queries::delete_video(&conn, &video_id)
+}
+
+#[tauri::command]
+pub async fn clear_all_videos(db: State<'_, DbPool>) -> AppResult<()> {
+    let conn = db.0.lock().map_err(|_| AppError::Config("db lock poisoned".into()))?;
+    queries::clear_all_videos(&conn)
+}
+
+#[tauri::command]
 pub async fn update_position(
     video_id: String,
     position_ms: i64,

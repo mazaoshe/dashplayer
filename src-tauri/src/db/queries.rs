@@ -100,6 +100,16 @@ pub fn get_all_videos(conn: &Connection) -> AppResult<Vec<Video>> {
     Ok(videos)
 }
 
+pub fn delete_video(conn: &Connection, video_id: &str) -> AppResult<()> {
+    conn.execute("DELETE FROM videos WHERE id = ?1", params![video_id])?;
+    Ok(())
+}
+
+pub fn clear_all_videos(conn: &Connection) -> AppResult<()> {
+    conn.execute("DELETE FROM videos", [])?;
+    Ok(())
+}
+
 pub fn update_video_position(
     conn: &Connection,
     video_id: &str,
