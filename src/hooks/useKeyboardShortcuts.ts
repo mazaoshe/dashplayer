@@ -7,6 +7,8 @@ export function useKeyboardShortcuts(videoRef: RefObject<HTMLVideoElement | null
   const loopActive = useSubtitleStore((s) => s.loopActive);
   const toggleLoop = useSubtitleStore((s) => s.toggleLoop);
   const setDisplayMode = useSubtitleStore((s) => s.setDisplayMode);
+  const practiceItem = useSubtitleStore((s) => s.practiceItem);
+  const enterPractice = useSubtitleStore((s) => s.enterPractice);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -87,10 +89,19 @@ export function useKeyboardShortcuts(videoRef: RefObject<HTMLVideoElement | null
           root.dataset.theme = root.dataset.theme === "light" ? "" : "light";
           break;
         }
+
+        case "p":
+        case "P":
+          // PracticePanel handles P in capture phase when active; this only fires when not in practice
+          if (!practiceItem && items.length > 0 && activeIndex >= 0) {
+            e.preventDefault();
+            enterPractice(items[activeIndex]);
+          }
+          break;
       }
     };
 
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [videoRef, items, activeIndex, loopActive, toggleLoop, setDisplayMode]);
+  }, [videoRef, items, activeIndex, loopActive, toggleLoop, setDisplayMode, practiceItem, enterPractice]);
 }

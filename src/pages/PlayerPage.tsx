@@ -7,6 +7,7 @@ import { useSubtitleStore } from "@/stores/subtitleStore";
 import { useSubtitleSync } from "@/hooks/useSubtitleSync";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { SubtitlePanel } from "@/components/SubtitlePanel";
+import { PracticePanel } from "@/components/PracticePanel";
 import { DictPopup } from "@/components/DictPopup";
 import { invoke } from "@/lib/invoke";
 import type { IDictEntry, ISubtitleItem, IVideo } from "@/types/media";
@@ -53,7 +54,7 @@ export function PlayerPage() {
     savePosition,
   } = usePlayerStore();
 
-  const { setSubtitles, clearSubtitles } = useSubtitleStore();
+  const { setSubtitles, clearSubtitles, enterPractice } = useSubtitleStore();
   const loopActive = useSubtitleStore((s) => s.loopActive);
   const loopCueIndex = useSubtitleStore((s) => s.loopCueIndex);
   const items = useSubtitleStore((s) => s.items);
@@ -226,7 +227,7 @@ export function PlayerPage() {
         </span>
         {/* Keyboard shortcut hint */}
         <span className="text-xs flex-shrink-0" style={{ color: "var(--text-tertiary)" }}>
-          空格 暂停 · ←/→ 上下句 · ↓ 重复 · R 循环 · E/C/B 字幕 · T 主题
+          空格 暂停 · ←/→ 上下句 · ↓ 重复 · R 循环 · P 跟读 · E/C/B 字幕 · T 主题
         </span>
       </div>
 
@@ -270,16 +271,20 @@ export function PlayerPage() {
           >
             字幕
           </div>
-          <div className="flex-1 min-h-0">
-            <SubtitlePanel
-            onCueClick={(item) => {
-              if (videoRef.current) {
-                videoRef.current.currentTime = item.start_ms / 1000;
-                videoRef.current.play();
-              }
-            }}
-            onWordClick={handleWordClick}
-          />
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="flex-1 min-h-0">
+              <SubtitlePanel
+                onCueClick={(item) => {
+                  if (videoRef.current) {
+                    videoRef.current.currentTime = item.start_ms / 1000;
+                    videoRef.current.play();
+                  }
+                }}
+                onWordClick={handleWordClick}
+                onPractice={enterPractice}
+              />
+            </div>
+            <PracticePanel videoRef={videoRef} />
           </div>
         </div>
       </div>

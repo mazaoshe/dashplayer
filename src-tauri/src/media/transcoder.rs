@@ -9,7 +9,7 @@ pub struct SubtitleStream {
     pub sub_index: u32,   // index within subtitle streams (for -map 0:s:{sub_index})
     pub codec: String,
     pub language: String, // "eng", "chi", "und", …
-    pub title: String,
+    pub _title: String,
 }
 
 /// File extensions that WKWebView (macOS) can play natively without ffmpeg.
@@ -74,7 +74,7 @@ pub async fn list_subtitle_streams(file: &Path) -> Vec<SubtitleStream> {
             sub_index: sub_idx as u32,
             codec,
             language,
-            title,
+            _title: title,
         });
     }
 

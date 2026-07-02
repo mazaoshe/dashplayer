@@ -10,12 +10,15 @@ interface SubtitleState {
   displayMode: DisplayMode;
   loopActive: boolean;
   loopCueIndex: number;       // index of cue being looped
+  practiceItem: ISubtitleItem | null; // sentence currently in practice mode
 
   setSubtitles: (id: string, items: ISubtitleItem[]) => void;
   clearSubtitles: () => void;
   setActiveIndex: (index: number) => void;
   setDisplayMode: (mode: DisplayMode) => void;
   toggleLoop: (cueIndex: number) => void;
+  enterPractice: (item: ISubtitleItem) => void;
+  exitPractice: () => void;
 }
 
 export const useSubtitleStore = create<SubtitleState>((set, get) => ({
@@ -25,9 +28,10 @@ export const useSubtitleStore = create<SubtitleState>((set, get) => ({
   displayMode: "bi",
   loopActive: false,
   loopCueIndex: -1,
+  practiceItem: null,
 
   setSubtitles: (id, items) => set({ subtitleId: id, items, activeIndex: -1 }),
-  clearSubtitles: () => set({ subtitleId: null, items: [], activeIndex: -1, loopActive: false, loopCueIndex: -1 }),
+  clearSubtitles: () => set({ subtitleId: null, items: [], activeIndex: -1, loopActive: false, loopCueIndex: -1, practiceItem: null }),
   setActiveIndex: (index) => set({ activeIndex: index }),
   setDisplayMode: (mode) => set({ displayMode: mode }),
   toggleLoop: (cueIndex) => {
@@ -38,4 +42,6 @@ export const useSubtitleStore = create<SubtitleState>((set, get) => ({
       set({ loopActive: false, loopCueIndex: -1 });
     }
   },
+  enterPractice: (item) => set({ practiceItem: item, loopActive: true, loopCueIndex: -1 }),
+  exitPractice: () => set({ practiceItem: null, loopActive: false, loopCueIndex: -1 }),
 }));

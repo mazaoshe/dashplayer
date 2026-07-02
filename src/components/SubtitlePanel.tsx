@@ -10,9 +10,10 @@ const ITEM_H_EST = 40; // px, estimated height per item for spacers
 interface Props {
   onCueClick?: (item: ISubtitleItem) => void;
   onWordClick?: (word: string, anchor: { x: number; y: number }) => void;
+  onPractice?: (item: ISubtitleItem) => void;
 }
 
-export function SubtitlePanel({ onCueClick, onWordClick }: Props) {
+export function SubtitlePanel({ onCueClick, onWordClick, onPractice }: Props) {
   const items = useSubtitleStore((s) => s.items);
   const activeIndex = useSubtitleStore((s) => s.activeIndex);
   const displayMode = useSubtitleStore((s) => s.displayMode);
@@ -99,7 +100,7 @@ export function SubtitlePanel({ onCueClick, onWordClick }: Props) {
             <div
               key={item.id}
               ref={isActive ? activeRef : undefined}
-              className="px-4 py-1 text-sm leading-relaxed transition-colors duration-100"
+              className="px-4 py-1 text-sm leading-relaxed transition-colors duration-100 group relative"
               onClick={() => onCueClick?.(item)}
               onContextMenu={handleContextMenu}
               style={{
@@ -121,7 +122,7 @@ export function SubtitlePanel({ onCueClick, onWordClick }: Props) {
                 <span style={{ opacity: 0.35 }}>{item.text}</span>
               ) : (
                 <>
-                  {showEn && <span>{item.text}</span>}
+                  {showEn && <span className="pr-6">{item.text}</span>}
                   {showCn && (
                     <span
                       className="block text-xs mt-0.5"
@@ -131,6 +132,26 @@ export function SubtitlePanel({ onCueClick, onWordClick }: Props) {
                     </span>
                   )}
                 </>
+              )}
+              {/* Mic button: visible on row hover */}
+              {onPractice && (
+                <button
+                  className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
+                  style={{
+                    background: "var(--accent)",
+                    border: "none",
+                    borderRadius: 4,
+                    padding: "2px 5px",
+                    cursor: "pointer",
+                    fontSize: 12,
+                    color: "#fff",
+                    lineHeight: 1.5,
+                  }}
+                  onClick={(e) => { e.stopPropagation(); onPractice(item); }}
+                  title="跟读练习 (P)"
+                >
+                  🎤
+                </button>
               )}
             </div>
           );

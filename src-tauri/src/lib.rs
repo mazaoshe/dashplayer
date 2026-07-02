@@ -33,6 +33,10 @@ pub fn run() {
             commands::has_dict,
             commands::import_dict,
             commands::lookup_word,
+            commands::check_whisper,
+            commands::download_whisper_model,
+            commands::save_audio,
+            commands::transcribe_audio,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
