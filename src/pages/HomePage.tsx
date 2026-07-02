@@ -42,22 +42,31 @@ function mergeVideo(prev: IVideo[], video: IVideo): IVideo[] {
   return [video, ...prev];
 }
 
-function VideoThumbnail({ fileName }: { fileName: string }) {
+function VideoThumbnail({ fileName, duration }: { fileName: string; duration: string }) {
   const ext = fileName.split(".").pop()?.toUpperCase() ?? "MP4";
   return (
-    <div
-      style={{
-        width: 112, height: 63, flexShrink: 0, borderRadius: 6,
-        background: "var(--bg-surface)",
-        display: "flex", flexDirection: "column",
-        alignItems: "center", justifyContent: "center", gap: 4,
-        border: "1px solid var(--border)",
-      }}
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: "var(--text-tertiary)", opacity: 0.5 }}>
-        <polygon points="5 3 19 12 5 21 5 3" />
-      </svg>
-      <span style={{ fontSize: 9, color: "var(--text-tertiary)", opacity: 0.5, letterSpacing: 1 }}>{ext}</span>
+    <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: "10px 10px 0 0", overflow: "hidden", background: "var(--bg-surface)" }}>
+      {/* placeholder */}
+      <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" style={{ color: "var(--text-tertiary)", opacity: 0.35 }}>
+          <polygon points="5 3 19 12 5 21 5 3" />
+        </svg>
+        <span style={{ fontSize: 9, color: "var(--text-tertiary)", opacity: 0.35, letterSpacing: 1 }}>{ext}</span>
+      </div>
+      {/* duration badge */}
+      {duration !== "--:--" && (
+        <span style={{
+          position: "absolute", bottom: 6, right: 8,
+          fontSize: 11, fontWeight: 500,
+          color: "#fff",
+          background: "rgba(0,0,0,0.6)",
+          borderRadius: 4,
+          padding: "1px 5px",
+          backdropFilter: "blur(4px)",
+        }}>
+          {duration}
+        </span>
+      )}
     </div>
   );
 }
@@ -219,65 +228,56 @@ export function HomePage() {
             <p className="text-xs" style={{ opacity: 0.6 }}>支持 MP4 · MKV · AVI · MP3 · FLAC</p>
           </div>
         ) : (
-          <ul className="space-y-2">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
             {videos.map((v) => {
               const isProcessing = processingIds.has(v.id);
               const isDone = v.progress >= DONE_THRESHOLD;
               const pct = Math.min(Math.round(v.progress * 100), 100);
               return (
-                <li key={v.id} className="group">
+                <div key={v.id} className="group" style={{ position: "relative" }}>
                   <button
                     onClick={() => !isProcessing && openVideo(v)}
                     disabled={isProcessing}
-                    className="w-full text-left flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-100"
+                    className="w-full text-left rounded-xl overflow-hidden transition-all duration-150"
                     style={{
                       background: "var(--bg-panel)",
+                      border: "1px solid var(--border)",
                       opacity: isProcessing ? 0.6 : 1,
                       cursor: isProcessing ? "default" : "pointer",
+                      display: "block",
                     }}
-                    onMouseEnter={(e) => { if (!isProcessing) e.currentTarget.style.background = "var(--bg-surface)"; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = "var(--bg-panel)"; }}
+                    onMouseEnter={(e) => { if (!isProcessing) e.currentTarget.style.borderColor = "var(--accent)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border)"; }}
                   >
-                    <VideoThumbnail fileName={v.file_name} />
+                    {/* Thumbnail */}
+                    <VideoThumbnail fileName={v.file_name} duration={formatDuration(v.duration_ms)} />
 
-                    <div className="flex-1 min-w-0">
-                      {/* Name + done badge */}
-                      <div className="flex items-center gap-2 pr-14">
-                        <p className="font-medium text-sm truncate">{v.file_name}</p>
-                        {isDone && (
-                          <span className="text-xs px-1.5 py-0.5 rounded flex-shrink-0" style={{ background: "rgba(94,106,210,0.15)", color: "var(--accent)", fontSize: 10 }}>
-                            已完成
-                          </span>
-                        )}
-                      </div>
+                    {/* Progress bar — flush below thumbnail */}
+                    <div style={{ height: 3, background: "var(--bg-surface)" }}>
+                      {v.progress > 0 && (
+                        <div style={{
+                          height: "100%",
+                          width: `${pct}%`,
+                          background: "var(--accent)",
+                          opacity: isDone ? 0.45 : 1,
+                        }} />
+                      )}
+                    </div>
 
-                      {/* Progress bar */}
-                      <div className="mt-2 mb-1.5 h-1 rounded-full overflow-hidden" style={{ background: "var(--bg-surface)" }}>
-                        {v.progress > 0 && (
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${pct}%`,
-                              background: isDone ? "var(--accent)" : "var(--accent)",
-                              opacity: isDone ? 0.45 : 1,
-                            }}
-                          />
-                        )}
-                      </div>
-
-                      {/* Meta row */}
+                    {/* Info */}
+                    <div style={{ padding: "10px 12px 12px" }}>
+                      <p className="text-sm font-medium truncate" style={{ color: "var(--text-primary)", marginBottom: 4 }}>
+                        {v.file_name}
+                      </p>
                       <div className="flex items-center justify-between">
                         <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>
                           {isProcessing ? (
                             <span style={{ color: "var(--accent)" }}>转码中…</span>
-                          ) : (
-                            <>
-                              {formatDuration(v.duration_ms)}
-                              {v.progress > 0 && !isDone && (
-                                <span className="ml-2">上次 {formatPosition(v.last_position_ms)}</span>
-                              )}
-                            </>
-                          )}
+                          ) : v.progress > 0 && !isDone ? (
+                            `上次 ${formatPosition(v.last_position_ms)}`
+                          ) : isDone ? (
+                            <span style={{ color: "var(--accent)", opacity: 0.8 }}>已完成</span>
+                          ) : "未播放"}
                         </span>
                         {v.progress > 0 && (
                           <span className="text-xs font-medium" style={{ color: isDone ? "var(--accent)" : "var(--text-secondary)", opacity: isDone ? 0.7 : 1 }}>
@@ -288,29 +288,24 @@ export function HomePage() {
                     </div>
                   </button>
 
-                  {/* Hover actions */}
-                  <div className="absolute right-0 top-0 h-full flex items-center gap-1 pr-3 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none group-hover:pointer-events-auto" style={{ position: "relative" }}>
+                  {/* Hover actions overlay */}
+                  <div
+                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    style={{ position: "absolute", top: 6, right: 6, display: "flex", gap: 4 }}
+                  >
                     {v.progress > 0 && !isProcessing && (
-                      <button
-                        onClick={(e) => resetProgress(e, v.id)}
-                        style={{ ...ghostBtn, fontSize: 11, padding: "2px 8px" }}
-                        title="从头开始"
-                      >
+                      <button onClick={(e) => resetProgress(e, v.id)} style={{ ...overlayBtn }} title="从头">
                         从头
                       </button>
                     )}
-                    <button
-                      onClick={(e) => handleRemove(e, v.id)}
-                      style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: 16, lineHeight: 1, padding: "2px 4px" }}
-                      title="移除"
-                    >
+                    <button onClick={(e) => handleRemove(e, v.id)} style={{ ...overlayBtn, padding: "2px 6px" }} title="移除">
                       ×
                     </button>
                   </div>
-                </li>
+                </div>
               );
             })}
-          </ul>
+          </div>
         )}
 
         {/* Dict setup hint */}
@@ -378,6 +373,17 @@ function BookIcon() {
     </svg>
   );
 }
+
+const overlayBtn: React.CSSProperties = {
+  background: "rgba(0,0,0,0.65)",
+  border: "none",
+  borderRadius: 5,
+  padding: "2px 8px",
+  color: "#fff",
+  cursor: "pointer",
+  fontSize: 11,
+  backdropFilter: "blur(4px)",
+};
 
 const ghostBtn: React.CSSProperties = {
   background: "none",
