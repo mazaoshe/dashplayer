@@ -106,12 +106,11 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
             <div
               key={item.id}
               ref={isActive ? activeRef : undefined}
-              className="px-3 py-1.5 text-sm leading-relaxed transition-colors duration-100 group relative"
+              className="transition-colors duration-100 group relative"
               onClick={() => onCueClick?.(item)}
               onContextMenu={makeContextMenu(item.text)}
               style={{
                 cursor: onCueClick ? "pointer" : "default",
-                color: isActive ? "var(--text-primary)" : "var(--text-tertiary)",
                 background: isLooped
                   ? "rgba(94,106,210,0.14)"
                   : isActive
@@ -120,38 +119,48 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
                 borderLeft: (isLooped || isActive)
                   ? "3px solid var(--accent)"
                   : "3px solid transparent",
+                padding: "5px 8px 5px 8px",
               }}
             >
-              {/* Timestamp */}
-              <span style={{
-                display: "inline-block", fontSize: 10, marginRight: 6, marginBottom: 1,
-                color: isActive ? "var(--accent)" : "var(--text-tertiary)",
-                opacity: isActive ? 0.9 : 0.5,
-                fontVariantNumeric: "tabular-nums",
-                verticalAlign: "middle",
-              }}>
-                {formatMs(item.start_ms)}
-              </span>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
+                {/* Fixed-width timestamp column */}
+                <span style={{
+                  width: 34, flexShrink: 0, fontSize: 10, paddingTop: 2,
+                  color: isActive ? "var(--accent)" : "var(--text-tertiary)",
+                  opacity: isActive ? 1 : 0.45,
+                  fontVariantNumeric: "tabular-nums",
+                  textAlign: "right",
+                }}>
+                  {formatMs(item.start_ms)}
+                </span>
 
-              {displayMode === "cn" && !item.translation ? (
-                <span style={{ opacity: 0.35 }}>{item.text}</span>
-              ) : (
-                <>
-                  {showEn && <span className="pr-8">{item.text}</span>}
-                  {showCn && (
-                    <span
-                      className="block text-xs mt-0.5 pl-8"
-                      style={{ color: isActive ? "var(--text-secondary)" : "var(--text-tertiary)" }}
-                    >
-                      {item.translation}
-                    </span>
+                {/* Text content */}
+                <div style={{ flex: 1, minWidth: 0, paddingRight: (onPractice || onBookmark) ? 44 : 0 }}>
+                  {displayMode === "cn" && !item.translation ? (
+                    <span style={{ fontSize: 13, opacity: 0.35, color: "var(--text-tertiary)" }}>{item.text}</span>
+                  ) : (
+                    <>
+                      {showEn && (
+                        <span style={{ fontSize: 13, color: isActive ? "var(--text-primary)" : "var(--text-tertiary)" }}>
+                          {item.text}
+                        </span>
+                      )}
+                      {showCn && (
+                        <span
+                          className="block text-xs mt-0.5"
+                          style={{ color: isActive ? "var(--text-secondary)" : "var(--text-tertiary)", opacity: 0.8 }}
+                        >
+                          {item.translation}
+                        </span>
+                      )}
+                    </>
                   )}
-                </>
-              )}
+                </div>
+              </div>
 
               {/* Action buttons */}
               {(onPractice || onBookmark) && (
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
                   {onBookmark && (
                     <button style={hoverBtn} onClick={(e) => { e.stopPropagation(); onBookmark(item); }} title="收藏句子">
                       <BookmarkIcon />
@@ -175,12 +184,12 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
 }
 
 const hoverBtn: React.CSSProperties = {
-  background: "var(--accent)",
-  border: "none",
+  background: "rgba(255,255,255,0.08)",
+  border: "1px solid rgba(255,255,255,0.1)",
   borderRadius: 4,
   padding: "3px 5px",
   cursor: "pointer",
-  color: "#fff",
+  color: "var(--text-secondary)",
   lineHeight: 1,
   display: "flex",
   alignItems: "center",

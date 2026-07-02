@@ -313,59 +313,55 @@ export function PlayerPage() {
 
       {/* Main: video + subtitle panel */}
       <div className="flex flex-1 min-h-0">
-        <div className="flex-1 flex items-center justify-center relative" style={{ background: "#000" }}>
-          <video
-            ref={videoRef}
-            src={videoSrc}
-            controls
-            className="max-h-full max-w-full"
-            onPlay={() => { setIsPlaying(true); startSaveTimer(); }}
-            onPause={() => { setIsPlaying(false); stopSaveTimer(); }}
-            onTimeUpdate={() => {
-              if (videoRef.current) setCurrentTimeMs(videoRef.current.currentTime * 1000);
-            }}
-            onEnded={() => { setIsPlaying(false); stopSaveTimer(); }}
-            onError={handleVideoError}
-          />
-          {reprocessing && (
-            <div
-              className="absolute inset-0 flex items-center justify-center text-sm"
-              style={{ background: "rgba(0,0,0,0.7)", color: "var(--text-secondary)" }}
-            >
-              转码中，请稍候…
-            </div>
-          )}
-          {bookmarkToast && (
-            <div
-              className="absolute bottom-4 right-4 rounded-lg px-3 py-2 text-sm"
-              style={{ background: "rgba(0,0,0,0.75)", color: "#a5f3a0", backdropFilter: "blur(4px)", pointerEvents: "none" }}
-            >
-              🔖 已收藏
-            </div>
-          )}
-          {resumeBanner && (
-            <div
-              className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
-              style={{ background: "rgba(0,0,0,0.75)", color: "#fff", backdropFilter: "blur(4px)" }}
-            >
-              <span>从 {formatPosition(resumeBanner.positionMs)} 继续</span>
-              <button
-                onClick={() => {
-                  if (videoRef.current) videoRef.current.currentTime = 0;
-                  setResumeBanner(null);
-                }}
-                style={{ background: "rgba(255,255,255,0.15)", border: "none", borderRadius: 4, padding: "1px 8px", color: "#fff", cursor: "pointer", fontSize: 12 }}
-              >
-                从头
-              </button>
-              <button
-                onClick={() => setResumeBanner(null)}
-                style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 14, lineHeight: 1 }}
-              >
-                ×
-              </button>
-            </div>
-          )}
+        <div className="flex-1 flex flex-col min-w-0" style={{ background: "#000" }}>
+          {/* Video area */}
+          <div className="flex-1 flex items-center justify-center relative min-h-0">
+            <video
+              ref={videoRef}
+              src={videoSrc}
+              className="max-h-full max-w-full"
+              onPlay={() => { setIsPlaying(true); startSaveTimer(); }}
+              onPause={() => { setIsPlaying(false); stopSaveTimer(); }}
+              onTimeUpdate={() => {
+                if (videoRef.current) setCurrentTimeMs(videoRef.current.currentTime * 1000);
+              }}
+              onEnded={() => { setIsPlaying(false); stopSaveTimer(); }}
+              onError={handleVideoError}
+              onClick={() => {
+                const v = videoRef.current;
+                if (v) v.paused ? v.play() : v.pause();
+              }}
+              style={{ cursor: "pointer" }}
+            />
+            {reprocessing && (
+              <div className="absolute inset-0 flex items-center justify-center text-sm"
+                style={{ background: "rgba(0,0,0,0.7)", color: "var(--text-secondary)" }}>
+                转码中，请稍候…
+              </div>
+            )}
+            {bookmarkToast && (
+              <div className="absolute top-3 right-3 rounded-lg px-3 py-1.5 text-sm"
+                style={{ background: "rgba(0,0,0,0.7)", color: "#a5f3a0", pointerEvents: "none" }}>
+                🔖 已收藏
+              </div>
+            )}
+            {resumeBanner && (
+              <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
+                style={{ background: "rgba(0,0,0,0.75)", color: "#fff" }}>
+                <span>从 {formatPosition(resumeBanner.positionMs)} 继续</span>
+                <button onClick={() => { if (videoRef.current) videoRef.current.currentTime = 0; setResumeBanner(null); }}
+                  style={{ background: "rgba(255,255,255,0.15)", border: "none", borderRadius: 4, padding: "1px 8px", color: "#fff", cursor: "pointer", fontSize: 12 }}>
+                  从头
+                </button>
+                <button onClick={() => setResumeBanner(null)}
+                  style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 14, lineHeight: 1 }}>
+                  ×
+                </button>
+              </div>
+            )}
+          </div>
+          {/* Custom controls */}
+          <VideoControls videoRef={videoRef} />
         </div>
 
         {/* Subtitle panel */}
@@ -402,4 +398,119 @@ export function PlayerPage() {
       </div>
     </div>
   );
+}
+
+// ── Custom video controls ────────────────────────────────────────────────────
+
+function VideoControls({ videoRef }: { videoRef: React.RefObject<HTMLVideoElement | null> }) {
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const currentTimeMs = usePlayerStore((s) => s.currentTimeMs);
+  const durationMs = usePlayerStore((s) => s.durationMs);
+  const playbackSpeed = usePlayerStore((s) => s.playbackSpeed);
+  const [muted, setMuted] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const seekBarRef = useRef<HTMLDivElement>(null);
+  const isDragging = useRef(false);
+
+  const pct = durationMs > 0 ? Math.min(currentTimeMs / durationMs, 1) : 0;
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.paused ? v.play() : v.pause();
+  };
+
+  const toggleMute = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = !v.muted;
+    setMuted(v.muted);
+  };
+
+  const seekTo = useCallback((clientX: number) => {
+    const bar = seekBarRef.current;
+    const v = videoRef.current;
+    if (!bar || !v || durationMs === 0) return;
+    const rect = bar.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    v.currentTime = ratio * durationMs / 1000;
+  }, [durationMs, videoRef]);
+
+  const onSeekMouseDown = (e: React.MouseEvent) => {
+    isDragging.current = true;
+    seekTo(e.clientX);
+  };
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => { if (isDragging.current) seekTo(e.clientX); };
+    const onUp = (e: MouseEvent) => { if (isDragging.current) { seekTo(e.clientX); isDragging.current = false; } };
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
+    return () => { document.removeEventListener("mousemove", onMove); document.removeEventListener("mouseup", onUp); };
+  }, [seekTo]);
+
+  return (
+    <div style={{
+      display: "flex", alignItems: "center", gap: 10,
+      padding: "0 16px", height: 44, flexShrink: 0,
+      background: "#111", borderTop: "1px solid rgba(255,255,255,0.06)",
+    }}>
+      {/* Play/Pause */}
+      <button onClick={togglePlay} style={ctrlBtn}>
+        {isPlaying ? <PauseIcon /> : <PlayIcon />}
+      </button>
+
+      {/* Time */}
+      <span style={{ fontSize: 11, color: "#888", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
+        {formatPosition(currentTimeMs)} / {formatPosition(durationMs)}
+      </span>
+
+      {/* Seek bar */}
+      <div
+        ref={seekBarRef}
+        onMouseDown={onSeekMouseDown}
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
+        style={{ flex: 1, height: hovering ? 5 : 3, cursor: "pointer", borderRadius: 9999,
+          background: "rgba(255,255,255,0.12)", position: "relative", transition: "height 0.15s" }}
+      >
+        <div style={{ width: `${pct * 100}%`, height: "100%", borderRadius: 9999, background: "rgba(255,255,255,0.75)" }} />
+        {hovering && (
+          <div style={{
+            position: "absolute", top: "50%", left: `${pct * 100}%`,
+            transform: "translate(-50%, -50%)",
+            width: 11, height: 11, borderRadius: "50%", background: "#fff",
+          }} />
+        )}
+      </div>
+
+      {/* Speed */}
+      {playbackSpeed !== 1 && (
+        <span style={{ fontSize: 11, color: "#666", flexShrink: 0 }}>{playbackSpeed}x</span>
+      )}
+
+      {/* Volume */}
+      <button onClick={toggleMute} style={ctrlBtn}>
+        {muted ? <MuteIcon /> : <VolumeIcon />}
+      </button>
+    </div>
+  );
+}
+
+const ctrlBtn: React.CSSProperties = {
+  background: "none", border: "none", cursor: "pointer",
+  color: "#aaa", padding: "4px", display: "flex", alignItems: "center",
+};
+
+function PlayIcon() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>;
+}
+function PauseIcon() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>;
+}
+function VolumeIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>;
+}
+function MuteIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>;
 }

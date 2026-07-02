@@ -173,9 +173,10 @@ export function PracticePanel({ videoRef }: { videoRef: React.RefObject<HTMLVide
 
   const strip: React.CSSProperties = {
     borderTop: "1px solid rgba(255,255,255,0.08)",
-    padding: "8px 14px",
+    padding: "14px 16px",
     background: "#0a0a16",
     flexShrink: 0,
+    minHeight: 72,
   };
 
   // ── Model not ready ──────────────────────────────────────────────────────
