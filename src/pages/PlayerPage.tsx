@@ -34,6 +34,8 @@ export function PlayerPage() {
   const retryingRef = useRef(false);
   const [resumeBanner, setResumeBanner] = useState<{ positionMs: number } | null>(null);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [bookmarkToast, setBookmarkToast] = useState(false);
+  const bookmarkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dictPopup, setDictPopup] = useState<{
     entry: IDictEntry;
     anchor: { x: number; y: number };
@@ -94,6 +96,9 @@ export function PlayerPage() {
         videoName: currentVideo.file_name,
         thumbnail,
       });
+      if (bookmarkTimerRef.current) clearTimeout(bookmarkTimerRef.current);
+      setBookmarkToast(true);
+      bookmarkTimerRef.current = setTimeout(() => setBookmarkToast(false), 2000);
     } catch (err) {
       console.error("[bookmark] save_sentence failed:", err);
     }
@@ -301,6 +306,14 @@ export function PlayerPage() {
               style={{ background: "rgba(0,0,0,0.7)", color: "var(--text-secondary)" }}
             >
               转码中，请稍候…
+            </div>
+          )}
+          {bookmarkToast && (
+            <div
+              className="absolute bottom-4 right-4 rounded-lg px-3 py-2 text-sm"
+              style={{ background: "rgba(0,0,0,0.75)", color: "#a5f3a0", backdropFilter: "blur(4px)", pointerEvents: "none" }}
+            >
+              🔖 已收藏
             </div>
           )}
           {resumeBanner && (
