@@ -37,6 +37,29 @@ pub struct SubtitleItem {
     pub translation: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WordEntry {
+    pub id: i64,
+    pub word: String,
+    pub phonetic: String,
+    pub translation: String,
+    pub context: String,
+    pub video_name: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SentenceEntry {
+    pub id: i64,
+    pub text: String,
+    pub translation: String,
+    pub position_ms: i64,
+    pub video_id: String,
+    pub video_name: String,
+    pub thumbnail: String,
+    pub created_at: String,
+}
+
 // ── Insert structs (no auto-generated fields) ──────────
 
 #[derive(Debug, Clone)]

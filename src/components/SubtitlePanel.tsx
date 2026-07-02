@@ -1,12 +1,20 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useCallback } from "react";
 import { useSubtitleStore } from "@/stores/subtitleStore";
+import type { ISubtitleItem } from "@/types/media";
 
 // Only render items within this many slots of the active cue.
 // Keeps DOM small regardless of total subtitle count.
 const HALF_WIN = 40;
 const ITEM_H_EST = 40; // px, estimated height per item for spacers
 
-export function SubtitlePanel() {
+interface Props {
+  onCueClick?: (item: ISubtitleItem) => void;
+  onWordClick?: (word: string, anchor: { x: number; y: number }, context: string) => void;
+  onPractice?: (item: ISubtitleItem) => void;
+  onBookmark?: (item: ISubtitleItem) => void;
+}
+
+export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark }: Props) {
   const items = useSubtitleStore((s) => s.items);
   const activeIndex = useSubtitleStore((s) => s.activeIndex);
   const displayMode = useSubtitleStore((s) => s.displayMode);
@@ -20,6 +28,22 @@ export function SubtitlePanel() {
       activeRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }, [activeIndex]);
+
+  const makeContextMenu = useCallback((itemText: string) => (e: React.MouseEvent) => {
+    if (!onWordClick) return;
+    e.preventDefault();
+    const range = document.caretRangeFromPoint(e.clientX, e.clientY);
+    if (!range || range.startContainer.nodeType !== Node.TEXT_NODE) return;
+    const text = range.startContainer.textContent ?? "";
+    const offset = range.startOffset;
+    let start = offset;
+    let end = offset;
+    while (start > 0 && /[a-zA-Z'-]/.test(text[start - 1])) start--;
+    while (end < text.length && /[a-zA-Z'-]/.test(text[end])) end++;
+    const word = text.slice(start, end).toLowerCase().replace(/[^a-zA-Z'-]/g, "");
+    if (!word) return;
+    onWordClick(word, { x: e.clientX, y: e.clientY }, itemText);
+  }, [onWordClick]);
 
   if (items.length === 0) {
     return (
@@ -76,8 +100,11 @@ export function SubtitlePanel() {
             <div
               key={item.id}
               ref={isActive ? activeRef : undefined}
-              className="px-4 py-1 text-sm leading-relaxed transition-colors duration-100"
+              className="px-4 py-1 text-sm leading-relaxed transition-colors duration-100 group relative"
+              onClick={() => onCueClick?.(item)}
+              onContextMenu={makeContextMenu(item.text)}
               style={{
+                cursor: onCueClick ? "pointer" : "default",
                 color: isActive ? "var(--text-primary)" : "var(--text-tertiary)",
                 background: isLooped
                   ? "rgba(94,106,210,0.12)"
@@ -95,7 +122,7 @@ export function SubtitlePanel() {
                 <span style={{ opacity: 0.35 }}>{item.text}</span>
               ) : (
                 <>
-                  {showEn && <span>{item.text}</span>}
+                  {showEn && <span className="pr-6">{item.text}</span>}
                   {showCn && (
                     <span
                       className="block text-xs mt-0.5"
@@ -106,6 +133,29 @@ export function SubtitlePanel() {
                   )}
                 </>
               )}
+              {/* Action buttons: visible on row hover */}
+              {(onPractice || onBookmark) && (
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                  {onBookmark && (
+                    <button
+                      style={hoverBtn}
+                      onClick={(e) => { e.stopPropagation(); onBookmark(item); }}
+                      title="收藏句子"
+                    >
+                      🔖
+                    </button>
+                  )}
+                  {onPractice && (
+                    <button
+                      style={hoverBtn}
+                      onClick={(e) => { e.stopPropagation(); onPractice(item); }}
+                      title="跟读练习 (P)"
+                    >
+                      🎤
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}
@@ -115,3 +165,14 @@ export function SubtitlePanel() {
     </div>
   );
 }
+
+const hoverBtn: React.CSSProperties = {
+  background: "var(--accent)",
+  border: "none",
+  borderRadius: 4,
+  padding: "2px 5px",
+  cursor: "pointer",
+  fontSize: 12,
+  color: "#fff",
+  lineHeight: 1.5,
+};

@@ -30,6 +30,21 @@ pub fn run() {
             commands::load_subtitles,
             commands::get_subtitle_items,
             commands::get_subtitle_for_video,
+            commands::has_dict,
+            commands::import_dict,
+            commands::lookup_word,
+            commands::check_whisper,
+            commands::download_whisper_model,
+            commands::save_audio,
+            commands::transcribe_audio,
+            commands::save_word,
+            commands::remove_word,
+            commands::is_word_saved,
+            commands::get_word_book,
+            commands::export_word_book,
+            commands::save_sentence,
+            commands::delete_sentence,
+            commands::get_sentence_book,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

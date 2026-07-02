@@ -7,12 +7,22 @@ import { useSubtitleStore } from "@/stores/subtitleStore";
 import { useSubtitleSync } from "@/hooks/useSubtitleSync";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { SubtitlePanel } from "@/components/SubtitlePanel";
+import { PracticePanel } from "@/components/PracticePanel";
+import { DictPopup } from "@/components/DictPopup";
 import { invoke } from "@/lib/invoke";
-import type { ISubtitleItem, IVideo } from "@/types/media";
+import type { IDictEntry, ISubtitleItem, IVideo } from "@/types/media";
 
 const NON_NATIVE_EXTS = [".mkv", ".avi", ".flv", ".webm", ".wmv", ".ts", ".m2ts"];
 
 const SAVE_INTERVAL_MS = 5000;
+
+function formatPosition(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  if (h > 0) return `${h}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
 
 export function PlayerPage() {
   const { videoId } = useParams<{ videoId: string }>();
@@ -22,6 +32,28 @@ export function PlayerPage() {
 
   const [reprocessing, setReprocessing] = useState(false);
   const retryingRef = useRef(false);
+  const [resumeBanner, setResumeBanner] = useState<{ positionMs: number } | null>(null);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [bookmarkToast, setBookmarkToast] = useState(false);
+  const bookmarkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [dictPopup, setDictPopup] = useState<{
+    entry: IDictEntry;
+    anchor: { x: number; y: number };
+    context: string;
+  } | null>(null);
+
+  const handleWordClick = useCallback(async (word: string, anchor: { x: number; y: number }, context: string) => {
+    try {
+      const entry = await invoke<IDictEntry | null>("lookup_word", { word });
+      setDictPopup({
+        entry: entry ?? { word, phonetic: "", translation: "", collins: 0, exchange: "" },
+        anchor,
+        context,
+      });
+    } catch (err) {
+      console.error("[dict] invoke error:", err);
+    }
+  }, []);
 
   const {
     currentVideo,
@@ -34,13 +66,43 @@ export function PlayerPage() {
     savePosition,
   } = usePlayerStore();
 
-  const { setSubtitles, clearSubtitles } = useSubtitleStore();
+  const { setSubtitles, clearSubtitles, enterPractice } = useSubtitleStore();
   const loopActive = useSubtitleStore((s) => s.loopActive);
   const loopCueIndex = useSubtitleStore((s) => s.loopCueIndex);
   const items = useSubtitleStore((s) => s.items);
 
   useSubtitleSync(currentTimeMs);
   useKeyboardShortcuts(videoRef);
+
+  const handleBookmark = useCallback(async (item: ISubtitleItem) => {
+    if (!currentVideo || !videoRef.current) return;
+    let thumbnail = "";
+    try {
+      const video = videoRef.current;
+      const canvas = document.createElement("canvas");
+      canvas.width = 320;
+      canvas.height = Math.round(video.videoHeight * (320 / video.videoWidth)) || 180;
+      canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      thumbnail = canvas.toDataURL("image/jpeg", 0.7);
+    } catch {
+      // thumbnail stays empty on failure
+    }
+    try {
+      await invoke("save_sentence", {
+        text: item.text,
+        translation: item.translation ?? "",
+        positionMs: item.start_ms,
+        videoId: currentVideo.id,
+        videoName: currentVideo.file_name,
+        thumbnail,
+      });
+      if (bookmarkTimerRef.current) clearTimeout(bookmarkTimerRef.current);
+      setBookmarkToast(true);
+      bookmarkTimerRef.current = setTimeout(() => setBookmarkToast(false), 2000);
+    } catch (err) {
+      console.error("[bookmark] save_sentence failed:", err);
+    }
+  }, [currentVideo]);
 
   // ── Loop: seek back to start of looped cue when it ends ──
   useEffect(() => {
@@ -127,12 +189,21 @@ export function PlayerPage() {
     if (!video || !currentVideo) return;
     const onLoaded = () => {
       setDurationMs(video.duration * 1000);
-      if (currentVideo.last_position_ms > 0) {
-        video.currentTime = currentVideo.last_position_ms / 1000;
+      const pos = currentVideo.last_position_ms;
+      const prog = currentVideo.progress;
+      // Don't restore if finished (≥95%) or not started
+      if (pos > 0 && prog < 0.95) {
+        video.currentTime = pos / 1000;
+        setResumeBanner({ positionMs: pos });
+        if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        resumeTimerRef.current = setTimeout(() => setResumeBanner(null), 4000);
       }
     };
     video.addEventListener("loadedmetadata", onLoaded);
-    return () => video.removeEventListener("loadedmetadata", onLoaded);
+    return () => {
+      video.removeEventListener("loadedmetadata", onLoaded);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
   }, [currentVideo, setDurationMs]);
 
   const startSaveTimer = useCallback(() => {
@@ -170,6 +241,8 @@ export function PlayerPage() {
 
   if (!currentVideo) return null;
 
+  // Dict popup rendered at root level so it can float above everything
+
   // Use remuxed MP4 for formats WKWebView can't play natively (e.g. MKV)
   const playbackPath = currentVideo.transcoded_path ?? currentVideo.file_path;
   const videoSrc = convertFileSrc(playbackPath);
@@ -179,6 +252,15 @@ export function PlayerPage() {
       className="flex flex-col h-screen"
       style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}
     >
+      {dictPopup && (
+        <DictPopup
+          entry={dictPopup.entry}
+          anchor={dictPopup.anchor}
+          context={dictPopup.context}
+          videoName={currentVideo?.file_name ?? ""}
+          onClose={() => setDictPopup(null)}
+        />
+      )}
       {/* Top bar */}
       <div
         className="flex items-center gap-3 px-4 py-2 flex-shrink-0"
@@ -198,7 +280,7 @@ export function PlayerPage() {
         </span>
         {/* Keyboard shortcut hint */}
         <span className="text-xs flex-shrink-0" style={{ color: "var(--text-tertiary)" }}>
-          空格 暂停 · ←/→ 上下句 · ↓ 重复 · R 循环 · E/C/B 字幕 · T 主题
+          空格 暂停 · ←/→ 上下句 · ↓ 重复 · R 循环 · P 跟读 · E/C/B 字幕 · T 主题
         </span>
       </div>
 
@@ -226,6 +308,37 @@ export function PlayerPage() {
               转码中，请稍候…
             </div>
           )}
+          {bookmarkToast && (
+            <div
+              className="absolute bottom-4 right-4 rounded-lg px-3 py-2 text-sm"
+              style={{ background: "rgba(0,0,0,0.75)", color: "#a5f3a0", backdropFilter: "blur(4px)", pointerEvents: "none" }}
+            >
+              🔖 已收藏
+            </div>
+          )}
+          {resumeBanner && (
+            <div
+              className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
+              style={{ background: "rgba(0,0,0,0.75)", color: "#fff", backdropFilter: "blur(4px)" }}
+            >
+              <span>从 {formatPosition(resumeBanner.positionMs)} 继续</span>
+              <button
+                onClick={() => {
+                  if (videoRef.current) videoRef.current.currentTime = 0;
+                  setResumeBanner(null);
+                }}
+                style={{ background: "rgba(255,255,255,0.15)", border: "none", borderRadius: 4, padding: "1px 8px", color: "#fff", cursor: "pointer", fontSize: 12 }}
+              >
+                从头
+              </button>
+              <button
+                onClick={() => setResumeBanner(null)}
+                style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 14, lineHeight: 1 }}
+              >
+                ×
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Subtitle panel */}
@@ -242,8 +355,21 @@ export function PlayerPage() {
           >
             字幕
           </div>
-          <div className="flex-1 min-h-0">
-            <SubtitlePanel />
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="flex-1 min-h-0">
+              <SubtitlePanel
+                onCueClick={(item) => {
+                  if (videoRef.current) {
+                    videoRef.current.currentTime = item.start_ms / 1000;
+                    videoRef.current.play();
+                  }
+                }}
+                onWordClick={handleWordClick}
+                onPractice={enterPractice}
+                onBookmark={handleBookmark}
+              />
+            </div>
+            <PracticePanel videoRef={videoRef} />
           </div>
         </div>
       </div>

@@ -10,6 +10,12 @@ pub fn run_migrations(conn: &Connection) -> AppResult<()> {
     if version < 2 {
         migration_v2(conn)?;
     }
+    if version < 3 {
+        migration_v3(conn)?;
+    }
+    if version < 4 {
+        migration_v4(conn)?;
+    }
 
     Ok(())
 }
@@ -66,6 +72,39 @@ fn migration_v2(conn: &Connection) -> AppResult<()> {
     conn.execute_batch("
         ALTER TABLE videos ADD COLUMN transcoded_path TEXT;
         PRAGMA user_version = 2;
+    ")?;
+    Ok(())
+}
+
+fn migration_v4(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch("
+        CREATE TABLE IF NOT EXISTS sentence_book (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            text        TEXT    NOT NULL,
+            translation TEXT    NOT NULL DEFAULT '',
+            position_ms INTEGER NOT NULL DEFAULT 0,
+            video_id    TEXT    NOT NULL DEFAULT '',
+            video_name  TEXT    NOT NULL DEFAULT '',
+            thumbnail   TEXT    NOT NULL DEFAULT '',
+            created_at  TEXT    NOT NULL
+        );
+        PRAGMA user_version = 4;
+    ")?;
+    Ok(())
+}
+
+fn migration_v3(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch("
+        CREATE TABLE IF NOT EXISTS word_book (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            word        TEXT    NOT NULL UNIQUE,
+            phonetic    TEXT    NOT NULL DEFAULT '',
+            translation TEXT    NOT NULL DEFAULT '',
+            context     TEXT    NOT NULL DEFAULT '',
+            video_name  TEXT    NOT NULL DEFAULT '',
+            created_at  TEXT    NOT NULL
+        );
+        PRAGMA user_version = 3;
     ")?;
     Ok(())
 }
