@@ -28,6 +28,16 @@ function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
+function formatPosition(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  if (h > 0) return `${h}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
+
+const DONE_THRESHOLD = 0.95;
+
 /** Merge updated video into list, or prepend if new. */
 function mergeVideo(prev: IVideo[], video: IVideo): IVideo[] {
   const idx = prev.findIndex((v) => v.id === video.id);
@@ -74,6 +84,12 @@ export function HomePage() {
         }
       }
     }).catch(console.error);
+  }, []);
+
+  const resetProgress = useCallback(async (e: React.MouseEvent, videoId: string) => {
+    e.stopPropagation();
+    await invoke("update_position", { videoId, positionMs: 0, progress: 0.0 });
+    setVideos((prev) => prev.map((v) => v.id === videoId ? { ...v, last_position_ms: 0, progress: 0 } : v));
   }, []);
 
   const importFile = useCallback(async (path: string) => {
@@ -158,53 +174,83 @@ export function HomePage() {
           <ul className="space-y-2">
             {videos.map((v) => {
               const isProcessing = processingIds.has(v.id);
+              const isDone = v.progress >= DONE_THRESHOLD;
+              const inProgress = v.progress > 0 && !isDone;
               return (
                 <li key={v.id}>
-                  <button
-                    onClick={() => !isProcessing && openVideo(v)}
-                    disabled={isProcessing}
-                    className="w-full text-left rounded-lg px-4 py-3 transition-colors duration-150 flex items-center gap-4"
-                    style={{
-                      background: "var(--bg-panel)",
-                      opacity: isProcessing ? 0.6 : 1,
-                      cursor: isProcessing ? "default" : "pointer",
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isProcessing) e.currentTarget.style.background = "var(--bg-surface)";
-                    }}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "var(--bg-panel)")}
-                  >
-                    {/* Progress bar */}
-                    <div className="w-1 h-10 rounded-full flex-shrink-0 overflow-hidden"
-                      style={{ background: "var(--bg-surface)" }}>
-                      <div
-                        className="w-full rounded-full"
-                        style={{
-                          height: `${Math.round(v.progress * 100)}%`,
-                          background: "var(--accent)",
-                          minHeight: v.progress > 0 ? "4px" : "0",
-                        }}
-                      />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{v.file_name}</p>
-                      <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
-                        {isProcessing ? (
-                          <span style={{ color: "var(--accent)" }}>转码中，请稍候…</span>
-                        ) : (
-                          <>
-                            {formatDuration(v.duration_ms)} · {formatSize(v.file_size)}
-                            {v.progress > 0 && (
-                              <span className="ml-2" style={{ color: "var(--accent)" }}>
-                                {Math.round(v.progress * 100)}%
-                              </span>
-                            )}
-                          </>
+                  <div className="group relative">
+                    <button
+                      onClick={() => !isProcessing && openVideo(v)}
+                      disabled={isProcessing}
+                      className="w-full text-left rounded-lg px-4 pt-3 pb-2 transition-colors duration-150"
+                      style={{
+                        background: "var(--bg-panel)",
+                        opacity: isProcessing ? 0.6 : 1,
+                        cursor: isProcessing ? "default" : "pointer",
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isProcessing) e.currentTarget.style.background = "var(--bg-surface)";
+                      }}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "var(--bg-panel)")}
+                    >
+                      <div className="flex items-center gap-3">
+                        {/* Done checkmark */}
+                        {isDone && (
+                          <span style={{ color: "var(--accent)", fontSize: 16, flexShrink: 0 }}>✓</span>
                         )}
-                      </p>
-                    </div>
-                  </button>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate pr-8">{v.file_name}</p>
+                          <p className="text-sm mt-0.5" style={{ color: "var(--text-tertiary)" }}>
+                            {isProcessing ? (
+                              <span style={{ color: "var(--accent)" }}>转码中，请稍候…</span>
+                            ) : (
+                              <>
+                                {formatDuration(v.duration_ms)} · {formatSize(v.file_size)}
+                                {inProgress && (
+                                  <span className="ml-2" style={{ color: "var(--accent)" }}>
+                                    上次 {formatPosition(v.last_position_ms)}
+                                  </span>
+                                )}
+                                {isDone && (
+                                  <span className="ml-2" style={{ color: "var(--accent)" }}>已看完</span>
+                                )}
+                              </>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Horizontal progress bar */}
+                      {v.progress > 0 && (
+                        <div className="mt-2 h-0.5 rounded-full overflow-hidden" style={{ background: "var(--bg-surface)" }}>
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${Math.min(v.progress * 100, 100)}%`, background: isDone ? "var(--accent)" : "var(--accent)", opacity: isDone ? 0.4 : 1 }}
+                          />
+                        </div>
+                      )}
+                    </button>
+
+                    {/* Reset button — visible on group hover */}
+                    {v.progress > 0 && !isProcessing && (
+                      <button
+                        onClick={(e) => resetProgress(e, v.id)}
+                        className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 transition-opacity"
+                        style={{
+                          background: "var(--bg-surface)",
+                          border: "none",
+                          borderRadius: 4,
+                          padding: "2px 7px",
+                          fontSize: 11,
+                          color: "var(--text-tertiary)",
+                          cursor: "pointer",
+                        }}
+                        title="从头开始"
+                      >
+                        从头
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}

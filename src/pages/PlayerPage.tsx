@@ -16,6 +16,14 @@ const NON_NATIVE_EXTS = [".mkv", ".avi", ".flv", ".webm", ".wmv", ".ts", ".m2ts"
 
 const SAVE_INTERVAL_MS = 5000;
 
+function formatPosition(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  if (h > 0) return `${h}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
+
 export function PlayerPage() {
   const { videoId } = useParams<{ videoId: string }>();
   const navigate = useNavigate();
@@ -24,6 +32,8 @@ export function PlayerPage() {
 
   const [reprocessing, setReprocessing] = useState(false);
   const retryingRef = useRef(false);
+  const [resumeBanner, setResumeBanner] = useState<{ positionMs: number } | null>(null);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dictPopup, setDictPopup] = useState<{
     entry: IDictEntry;
     anchor: { x: number; y: number };
@@ -147,12 +157,21 @@ export function PlayerPage() {
     if (!video || !currentVideo) return;
     const onLoaded = () => {
       setDurationMs(video.duration * 1000);
-      if (currentVideo.last_position_ms > 0) {
-        video.currentTime = currentVideo.last_position_ms / 1000;
+      const pos = currentVideo.last_position_ms;
+      const prog = currentVideo.progress;
+      // Don't restore if finished (≥95%) or not started
+      if (pos > 0 && prog < 0.95) {
+        video.currentTime = pos / 1000;
+        setResumeBanner({ positionMs: pos });
+        if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        resumeTimerRef.current = setTimeout(() => setResumeBanner(null), 4000);
       }
     };
     video.addEventListener("loadedmetadata", onLoaded);
-    return () => video.removeEventListener("loadedmetadata", onLoaded);
+    return () => {
+      video.removeEventListener("loadedmetadata", onLoaded);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
   }, [currentVideo, setDurationMs]);
 
   const startSaveTimer = useCallback(() => {
@@ -253,6 +272,29 @@ export function PlayerPage() {
               style={{ background: "rgba(0,0,0,0.7)", color: "var(--text-secondary)" }}
             >
               转码中，请稍候…
+            </div>
+          )}
+          {resumeBanner && (
+            <div
+              className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
+              style={{ background: "rgba(0,0,0,0.75)", color: "#fff", backdropFilter: "blur(4px)" }}
+            >
+              <span>从 {formatPosition(resumeBanner.positionMs)} 继续</span>
+              <button
+                onClick={() => {
+                  if (videoRef.current) videoRef.current.currentTime = 0;
+                  setResumeBanner(null);
+                }}
+                style={{ background: "rgba(255,255,255,0.15)", border: "none", borderRadius: 4, padding: "1px 8px", color: "#fff", cursor: "pointer", fontSize: 12 }}
+              >
+                从头
+              </button>
+              <button
+                onClick={() => setResumeBanner(null)}
+                style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 14, lineHeight: 1 }}
+              >
+                ×
+              </button>
             </div>
           )}
         </div>
