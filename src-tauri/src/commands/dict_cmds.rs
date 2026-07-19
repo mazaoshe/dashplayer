@@ -13,6 +13,7 @@ pub struct DictEntry {
     pub exchange: String,    // word forms: d:past, i:ing, 3:third-person, etc.
 }
 
+/// Where a user-imported dictionary lives (write target for `import_dict`).
 fn dict_path(app: &AppHandle) -> AppResult<std::path::PathBuf> {
     app.path()
         .app_data_dir()
@@ -20,18 +21,32 @@ fn dict_path(app: &AppHandle) -> AppResult<std::path::PathBuf> {
         .map_err(|e| AppError::Config(e.to_string()))
 }
 
-fn open_dict(app: &AppHandle) -> AppResult<Connection> {
-    let path = dict_path(app)?;
-    if !path.exists() {
-        return Err(AppError::NotFound("ecdict.db".into()));
+/// The app-bundled dictionary (Resources/dict/ecdict.db), present when built
+/// with a copy placed in src-tauri/resources/dict/ — read-only fallback so a
+/// fresh install works without the user manually importing one.
+fn bundled_dict_path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().resource_dir().ok().map(|d| d.join("dict").join("ecdict.db"))
+}
+
+/// The dictionary file to actually read: user-imported copy takes priority,
+/// falling back to the bundled one.
+fn resolve_dict_path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    let user_path = dict_path(app).ok()?;
+    if user_path.exists() {
+        return Some(user_path);
     }
+    bundled_dict_path(app).filter(|p| p.exists())
+}
+
+fn open_dict(app: &AppHandle) -> AppResult<Connection> {
+    let path = resolve_dict_path(app).ok_or_else(|| AppError::NotFound("ecdict.db".into()))?;
     Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(AppError::Database)
 }
 
 #[tauri::command]
 pub async fn has_dict(app: AppHandle) -> bool {
-    dict_path(&app).map(|p| p.exists()).unwrap_or(false)
+    resolve_dict_path(&app).is_some()
 }
 
 #[tauri::command]

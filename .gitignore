@@ -13,6 +13,9 @@ src-tauri/gen/
 # Bundled ffmpeg/ffprobe (regenerate with src-tauri/scripts/bundle-ffmpeg.sh)
 src-tauri/binaries/
 
+# Bundled dictionary (too large for git; copy your ecdict.db here — see src-tauri/resources/README.md)
+src-tauri/resources/dict/
+
 # macOS
 .DS_Store
 **/.DS_Store
