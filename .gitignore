@@ -10,6 +10,9 @@ dist-ssr/
 # Tauri
 src-tauri/gen/
 
+# Bundled ffmpeg/ffprobe (regenerate with src-tauri/scripts/bundle-ffmpeg.sh)
+src-tauri/binaries/
+
 # macOS
 .DS_Store
 **/.DS_Store

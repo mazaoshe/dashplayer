@@ -26,7 +26,17 @@ pub fn needs_remux(path: &Path) -> bool {
     }
 }
 
-fn find_bin(name: &str) -> Option<PathBuf> {
+/// Locate an ffmpeg/ffprobe binary. Checks, in order:
+/// 1. The app bundle's `Resources/ffmpeg-bin/` (packaged .app — no system ffmpeg required)
+/// 2. Homebrew's default install locations (dev machine running via `tauri dev`)
+/// 3. Bare PATH lookup
+pub fn find_bin(name: &str) -> Option<PathBuf> {
+    if let Some(bundled) = bundled_resource_bin(name) {
+        if bundled.exists() {
+            return Some(bundled);
+        }
+    }
+
     let candidates = [
         format!("/opt/homebrew/bin/{name}"),
         format!("/usr/local/bin/{name}"),
@@ -39,6 +49,14 @@ fn find_bin(name: &str) -> Option<PathBuf> {
     }
     // Fall back to PATH
     Some(PathBuf::from(name))
+}
+
+/// `Foo.app/Contents/MacOS/dashplayer` → `Foo.app/Contents/Resources/ffmpeg-bin/<name>`
+fn bundled_resource_bin(name: &str) -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let macos_dir = exe.parent()?;
+    let contents_dir = macos_dir.parent()?;
+    Some(contents_dir.join("Resources").join("ffmpeg-bin").join(name))
 }
 
 /// Return all text-based subtitle streams in a media file.

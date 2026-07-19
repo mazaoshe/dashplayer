@@ -10,11 +10,7 @@ use crate::error::{AppError, AppResult};
 // ── Paths ─────────────────────────────────────────────────────────────────────
 
 fn ffmpeg_bin() -> PathBuf {
-    for prefix in &["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"] {
-        let p = PathBuf::from(format!("{prefix}/ffmpeg"));
-        if p.exists() { return p; }
-    }
-    PathBuf::from("ffmpeg")
+    crate::media::transcoder::find_bin("ffmpeg").unwrap_or_else(|| PathBuf::from("ffmpeg"))
 }
 
 fn model_path(app: &AppHandle) -> Option<PathBuf> {

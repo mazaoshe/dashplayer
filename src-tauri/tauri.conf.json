@@ -31,6 +31,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": {
+      "binaries/ffmpeg-bin": "ffmpeg-bin"
+    },
     "macOS": {
       "infoPlist": "Info.plist"
     },
