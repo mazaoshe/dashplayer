@@ -16,6 +16,9 @@ src-tauri/binaries/
 # Bundled dictionary (too large for git; copy your ecdict.db here — see src-tauri/resources/README.md)
 src-tauri/resources/dict/
 
+# Bundled whisper model (too large for git — see src-tauri/resources/README.md)
+src-tauri/resources/models/
+
 # macOS
 .DS_Store
 **/.DS_Store

@@ -13,9 +13,24 @@ fn ffmpeg_bin() -> PathBuf {
     crate::media::transcoder::find_bin("ffmpeg").unwrap_or_else(|| PathBuf::from("ffmpeg"))
 }
 
+/// User-downloaded model location (write target for `download_whisper_model`).
 fn model_path(app: &AppHandle) -> Option<PathBuf> {
     let p = app.path().app_data_dir().ok()?.join("models").join("ggml-base.en.bin");
     p.exists().then_some(p)
+}
+
+/// The app-bundled model (Resources/models/ggml-base.en.bin), present when
+/// built with a copy placed in src-tauri/resources/models/ — read-only
+/// fallback so a fresh install works without downloading from Hugging Face.
+fn bundled_model_path(app: &AppHandle) -> Option<PathBuf> {
+    let p = app.path().resource_dir().ok()?.join("models").join("ggml-base.en.bin");
+    p.exists().then_some(p)
+}
+
+/// The model to actually use: user-downloaded copy takes priority, falling
+/// back to the bundled one.
+fn resolve_model_path(app: &AppHandle) -> Option<PathBuf> {
+    model_path(app).or_else(|| bundled_model_path(app))
 }
 
 // ── Commands ──────────────────────────────────────────────────────────────────
@@ -28,7 +43,7 @@ pub struct WhisperStatus {
 
 #[tauri::command]
 pub async fn check_whisper(app: AppHandle) -> WhisperStatus {
-    let has_model = model_path(&app).is_some();
+    let has_model = resolve_model_path(&app).is_some();
     WhisperStatus { ready: has_model, has_model }
 }
 
@@ -44,7 +59,7 @@ pub async fn download_whisper_model(app: AppHandle, force: bool) -> AppResult<()
     std::fs::create_dir_all(&model_dir)?;
 
     let dest = model_dir.join("ggml-base.en.bin");
-    if dest.exists() && !force { return Ok(()); }
+    if !force && (dest.exists() || bundled_model_path(&app).is_some()) { return Ok(()); }
     if dest.exists() { std::fs::remove_file(&dest)?; }
 
     let urls = [
@@ -119,7 +134,7 @@ pub async fn save_audio(data: String, app: AppHandle) -> AppResult<String> {
 /// Runs on a blocking thread so the async runtime isn't stalled.
 #[tauri::command]
 pub async fn transcribe_audio(wav_path: String, app: AppHandle) -> AppResult<String> {
-    let model = model_path(&app)
+    let model = resolve_model_path(&app)
         .ok_or_else(|| AppError::Config("模型未下载，请先在练习界面下载模型".into()))?;
 
     tokio::task::spawn_blocking(move || {
