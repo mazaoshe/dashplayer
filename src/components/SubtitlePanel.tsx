@@ -35,20 +35,33 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
     }
   }, [activeIndex]);
 
-  const makeContextMenu = useCallback((itemText: string) => (e: React.MouseEvent) => {
-    if (!onWordClick) return;
-    e.preventDefault();
-    const range = document.caretRangeFromPoint(e.clientX, e.clientY);
-    if (!range || range.startContainer.nodeType !== Node.TEXT_NODE) return;
-    const text = range.startContainer.textContent ?? "";
-    const offset = range.startOffset;
-    let start = offset;
-    let end = offset;
-    while (start > 0 && /[a-zA-Z'-]/.test(text[start - 1])) start--;
-    while (end < text.length && /[a-zA-Z'-]/.test(text[end])) end++;
-    const word = text.slice(start, end).toLowerCase().replace(/[^a-zA-Z'-]/g, "");
-    if (!word) return;
-    onWordClick(word, { x: e.clientX, y: e.clientY }, itemText);
+  // Suppresses the native context menu on right-clicks that don't land on a
+  // word span (padding, timestamp column, etc.) — actual word lookups are
+  // wired directly on each word span in renderEnglishText below, since
+  // point-based hit-testing (document.caretRangeFromPoint) is unreliable
+  // across WebKit versions/displays.
+  const suppressContextMenu = useCallback((e: React.MouseEvent) => {
+    if (onWordClick) e.preventDefault();
+  }, [onWordClick]);
+
+  const renderEnglishText = useCallback((text: string, itemText: string) => {
+    if (!onWordClick) return text;
+    return text.split(/([a-zA-Z'-]+)/).map((part, idx) => {
+      if (!/^[a-zA-Z'-]+$/.test(part)) return part;
+      return (
+        <span
+          key={idx}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const word = part.toLowerCase();
+            if (word) onWordClick(word, { x: e.clientX, y: e.clientY }, itemText);
+          }}
+        >
+          {part}
+        </span>
+      );
+    });
   }, [onWordClick]);
 
   if (items.length === 0) {
@@ -108,7 +121,7 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
               ref={isActive ? activeRef : undefined}
               className="transition-colors duration-100 group relative"
               onClick={() => onCueClick?.(item)}
-              onContextMenu={makeContextMenu(item.text)}
+              onContextMenu={suppressContextMenu}
               style={{
                 cursor: onCueClick ? "pointer" : "default",
                 background: isLooped
@@ -142,7 +155,7 @@ export function SubtitlePanel({ onCueClick, onWordClick, onPractice, onBookmark 
                     <>
                       {showEn && (
                         <span style={{ fontSize: 15, color: isActive ? "var(--text-primary)" : "var(--text-tertiary)" }}>
-                          {item.text}
+                          {renderEnglishText(item.text, item.text)}
                         </span>
                       )}
                       {showCn && (
